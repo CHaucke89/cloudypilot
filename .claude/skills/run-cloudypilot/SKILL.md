@@ -26,7 +26,7 @@ source .venv/bin/activate
 scons -j$(nproc) msgq_repo/ openpilot/cereal/ openpilot/common/   # all the UI needs
 ```
 
-`op.sh setup` prints a 404 for `big_driving_tinygrad.pkl` from the Gitea LFS server, then
+`op.sh setup` prints a 404 for `big_driving_tinygrad.pkl` from the GitLab LFS server, then
 gets it from GitHub; that is fine (`git lfs fsck --pointers` says OK).
 
 ## Run (agent path): the driver
