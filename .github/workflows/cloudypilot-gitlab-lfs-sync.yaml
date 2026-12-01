@@ -1,0 +1,23 @@
+name: gitlab lfs sync
+
+on:
+  push:
+    branches:
+      - '**'
+  workflow_dispatch:
+
+concurrency:
+  group: gitlab-lfs-sync-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'CHaucke89/cloudypilot' && !github.event.deleted
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - run: tools/lfs_sync_gitlab.sh
+        env:
+          GITLAB_LFS_TOKEN: ${{ secrets.GITLAB_LFS_TOKEN }}
