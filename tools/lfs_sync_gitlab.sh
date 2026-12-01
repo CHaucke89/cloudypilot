@@ -25,7 +25,8 @@ echo "$(jq length <<<"$objects") LFS objects at $REF, $count missing on GitLab"
 include="$(jq -r --argjson m "$missing" '[.files[] | select(.oid as $o | $m | index($o)) | .name] | join(",")' <<<"$files")"
 git -c lfs.url="$GITHUB_LFS_URL" lfs fetch --include="$include" origin "$REF"
 
-# shellcheck disable=SC2016,SC2046
+mapfile -t missing_oids < <(jq -r '.[]' <<<"$missing")
+# shellcheck disable=SC2016
 git -c lfs.url="$GITLAB_LFS_URL" -c credential.helper= \
   -c credential.helper='!f() { echo username=oauth2; echo "password=$GITLAB_LFS_TOKEN"; }; f' \
-  lfs push --object-id origin $(jq -r '.[]' <<<"$missing")
+  lfs push --object-id origin "${missing_oids[@]}"
