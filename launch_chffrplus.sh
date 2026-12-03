@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" >/dev/null && pwd )"
-TOUCH_COUNT="/sys/devices/platform/soc/894000.i2c/i2c-2/2-0017/touch_count"
+TOUCH_COUNT="/sys/class/input/input2/device/touch_count"
 FAKE_TOUCH_COUNT="/data/touch_count"
 
 
