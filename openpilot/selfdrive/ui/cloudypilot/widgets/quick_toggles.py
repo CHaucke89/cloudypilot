@@ -1,4 +1,4 @@
-import pyray as rl
+import raylib_nb as rl
 from collections.abc import Callable
 from typing import NamedTuple
 from openpilot.selfdrive.ui.cloudypilot.widgets.card import CARD_COLOR, CARD_PADDING, ROW_SPACING, TEXT_SPACING, VALUE_COLOR, VALUE_FONT_SIZE, \

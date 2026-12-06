@@ -391,6 +391,7 @@ msgid "Firehose"
 msgstr "파이어호스"
 
 #: openpilot/selfdrive/ui/layouts/settings/firehose.py
+#: openpilot/selfdrive/ui/widgets/setup.py
 msgid "Firehose Mode"
 msgstr "파이어호스 모드"
 
@@ -1191,8 +1192,4 @@ msgstr[0] "{}분 전"
 #: openpilot/selfdrive/ui/widgets/prime.py
 msgid "✓ SUBSCRIBED"
 msgstr "✓ 구독됨"
-
-#: openpilot/selfdrive/ui/widgets/setup.py
-msgid "🔥 Firehose Mode 🔥"
-msgstr ""
 

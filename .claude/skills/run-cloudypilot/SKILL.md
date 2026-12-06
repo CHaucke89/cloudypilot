@@ -156,6 +156,4 @@ Bare `pytest` is not in the venv; use `tools/test_runner.py`.
 
 - `Failed to connect to system D-Bus` / `FileNotFoundError` tracebacks from
   `wifi_manager.py`: harmless, no D-Bus in the container.
-- `stream_server.py` prints `DriveState: cereal unavailable, not gating input here`:
-  harmless here (it imports `cereal` rather than `openpilot.cereal`).
 - `curl localhost:8081` returns `000`: the server is still in its 10 s `wlan0` wait.

@@ -2,7 +2,7 @@ import subprocess
 import threading
 from enum import Enum
 
-import pyray as rl
+import raylib_nb as rl
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.git import get_branch, get_short_branch
 from openpilot.common.swaglog import cloudlog

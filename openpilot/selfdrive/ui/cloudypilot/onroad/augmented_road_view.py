@@ -1,6 +1,6 @@
-import pyray as rl
+import raylib_nb as rl
 from openpilot.selfdrive.ui.ui_state import UIStatus, ui_state
-from openpilot.selfdrive.ui.sunnypilot.onroad.augmented_road_view import AugmentedRoadViewSP
+from openpilot.selfdrive.ui.sunnypilot.onroad.augmented_road_view import AugmentedRoadViewSP, FADE_BANDS, FADE_HEIGHT
 
 
 BORDER_COLORS_CP = {
@@ -15,8 +15,9 @@ class AugmentedRoadViewCP(AugmentedRoadViewSP):
     # Fade out bottom of overlays for looks (only when engaged), controlled independently of the steering arc
     fade_alpha = self._fade_alpha_filter.update(ui_state.status != UIStatus.DISENGAGED)
     if ui_state.torque_bar_fade and fade_alpha > 1e-2:
-      # Scale the fade texture to the content rect
-      rl.draw_texture_pro(self._fade_texture,
-                          rl.Rectangle(0, 0, self._fade_texture.width, self._fade_texture.height),
-                          _content_rect, rl.Vector2(0, 0), 0.0,
-                          rl.Color(255, 255, 255, int(255 * fade_alpha)))
+      h = _content_rect.height * FADE_HEIGHT
+      y = _content_rect.y + _content_rect.height - h
+      for f0, f1, a0, a1 in FADE_BANDS:
+        y0, y1 = int(y + h * f0), int(y + h * f1)
+        rl.draw_rectangle_gradient_v(int(_content_rect.x), y0, int(_content_rect.width), y1 - y0,
+                                     rl.Color(0, 0, 0, int(a0 * fade_alpha)), rl.Color(0, 0, 0, int(a1 * fade_alpha)))

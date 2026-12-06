@@ -27,7 +27,8 @@ args = parser.parse_args()
 os.environ.setdefault("PRIME_TYPE", str(args.prime))
 os.makedirs(args.out, exist_ok=True)
 
-import pyray as rl
+import raylib_nb as rl
+from PIL import Image
 from openpilot.common.prefix import OpenpilotPrefix
 from openpilot.common.params import Params, ParamKeyType
 
@@ -156,11 +157,9 @@ def main():
       path = name if os.path.isabs(name) else os.path.join(args.out, name)
       if not path.endswith(".png"):
         path += ".png"
-      # Flush raylib's pending draw batch, or the last-drawn widgets are missing from the capture.
-      rl.rl_draw_render_batch_active()
-      img = rl.load_image_from_screen()
-      rl.export_image(img, path)
-      rl.unload_image(img)
+      screen = rl.cpu.screen()
+      # The screen's rows are bottom up
+      Image.fromarray(screen[::-1, :, :3]).save(path)
       return path
 
     # Record every widget drawn each frame, so tree/find reflect what is on screen right now.
@@ -317,7 +316,6 @@ def main():
         last_pub = now
       ui_state.update()
       if remote is not None and ui_state.remote_ui_client_connected:
-        rl.rl_draw_render_batch_active()
         remote.stream_frame()
 
       if now < busy_until:

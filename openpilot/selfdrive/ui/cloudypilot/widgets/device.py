@@ -1,4 +1,4 @@
-import pyray as rl
+import raylib_nb as rl
 from openpilot.selfdrive.ui.cloudypilot.widgets.card import (BUTTON_FONT_SIZE, BUTTON_HEIGHT, BUTTON_SPACING, CARD_COLOR, CARD_PADDING, ROW_SPACING,
                                                               OrangeButton, YellowButton, render_divider, render_row)
 from openpilot.selfdrive.ui.ui_state import ui_state

@@ -5,7 +5,7 @@ import time
 from multiprocessing import shared_memory as shm
 
 from PIL import Image
-import pyray as pr
+import raylib_nb as pr
 
 from openpilot.cloudypilot.system.remote_ui.client_state import ClientStateReader
 from openpilot.cloudypilot.system.remote_ui.protocol import FORMAT_JPEG, FRAME_DATA_SIZE, HEADER_FMT, METADATA_SIZE, SHM_NAME, SHM_SIZE
@@ -154,14 +154,13 @@ class FrameStreamer:
         return
     self.last_capture_time = now_mono
 
-    flush_batch = getattr(pr, "rl_draw_render_batch_active", None)
-    if callable(flush_batch):
-      flush_batch()
-
-    rl_image = pr.load_image_from_screen()
+    screen = pr.cpu.screen()
+    height, width = screen.shape[:2]
+    # Copy now: the renderer reuses this buffer for the next frame
+    rgba = screen.tobytes()
     capture_ms = int(time.clock_gettime(time.CLOCK_REALTIME) * 1000)
     with self._pending_cv:
-      self._pending = (rl_image, capture_ms, now_mono)
+      self._pending = (rgba, width, height, capture_ms, now_mono)
       self._pending_cv.notify()
 
   def _encode_loop(self):
@@ -181,30 +180,22 @@ class FrameStreamer:
         with self._pending_cv:
           self._encoding = False
 
-  def _encode(self, rl_image, capture_ms, capture_mono):
+  def _encode(self, rgba, width, height, capture_ms, capture_mono):
     try:
       encode_start = time.monotonic()
-      width = rl_image.width
-      height = rl_image.height
       if not width or not height:
         return
 
-      data_size = width * height * 4
-      if data_size <= 0:
-        return
-
       # Static screens repeat for seconds at a time. The compare exits at the first differing byte, so it's cheap.
-      frame = pr.ffi.buffer(rl_image.data, data_size)
       scale = self._pick_scale(width)
       encode_key = (width, height, scale, self.jpeg_quality)
-      if encode_key == self._last_encode_key and frame == self._last_rgba:
+      if encode_key == self._last_encode_key and rgba == self._last_rgba:
         if capture_mono - self._last_publish_mono >= UNCHANGED_KEEPALIVE_S:
           self._republish_last(capture_ms, capture_mono)
         return
-      # Keep a copy to compare against, since raylib's buffer is freed below.
-      rgba = bytes(frame)
 
-      pil_img = Image.frombytes("RGB", (width, height), rgba, "raw", "RGBX")
+      # The screen's rows are bottom up
+      pil_img = Image.frombytes("RGB", (width, height), rgba, "raw", "RGBX", 0, -1)
       if scale != 1.0:
         pil_img = pil_img.reduce(round(1 / scale))
 
@@ -239,8 +230,6 @@ class FrameStreamer:
         self._update_adaptive_rate(capture_mono, encode_ms, len(jpeg))
     except Exception as e:
       print(f"FrameStreamer error: {e}")
-    finally:
-      pr.unload_image(rl_image)
 
   def _republish_last(self, capture_ms, capture_mono):
     """Re-announce the JPEG already in shm by rewriting only the header."""
@@ -254,11 +243,9 @@ class FrameStreamer:
     # Stop the encoder before unmapping shm so it can't write into a closed segment.
     with self._pending_cv:
       self._running = False
-      job, self._pending = self._pending, None
+      self._pending = None
       self._pending_cv.notify()
     self._worker.join(timeout=2.0)
-    if job is not None:
-      pr.unload_image(job[0])
 
     self.client_state.close()
     if self.shm is not None:

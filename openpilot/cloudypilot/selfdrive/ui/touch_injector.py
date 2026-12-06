@@ -1,4 +1,4 @@
-"""raylib polls input rather than queueing events, so remote input is injected by patching pyray's input functions."""
+"""raylib polls input rather than queueing events, so remote input is injected by patching raylib_nb's input functions."""
 
 import json
 import os
@@ -8,7 +8,7 @@ import threading
 import time
 from collections import deque
 
-import pyray as pr
+import raylib_nb as pr
 
 from openpilot.cloudypilot.system.remote_ui.protocol import TOUCH_SOCKET_PATH as SOCKET_PATH
 
@@ -66,7 +66,7 @@ class TouchInjector:
     self._lock = threading.Lock()
     self._reset_remote_state()
 
-    # Keep references to the genuine pyray functions for local fallback.
+    # Keep references to the genuine raylib functions for local fallback.
     self._orig_get_touch_position = pr.get_touch_position
     self._orig_get_mouse_position = pr.get_mouse_position
     self._orig_is_mouse_button_down = pr.is_mouse_button_down
@@ -78,7 +78,6 @@ class TouchInjector:
     self._orig_is_key_pressed = pr.is_key_pressed
     self._orig_is_key_down = pr.is_key_down
     self._orig_is_key_released = pr.is_key_released
-    self._orig_is_key_up = pr.is_key_up
 
     self._setup_socket()
     self._apply_hooks()
@@ -386,23 +385,20 @@ class TouchInjector:
         return True
     return self._orig_is_key_released(key)
 
-  def _hook_is_key_up(self, key):
-    with self._lock:
-      if key in self._held_keys:
-        return False
-    return self._orig_is_key_up(key)
-
   def _apply_hooks(self):
-    print("TouchInjector: hooking pyray input functions")
-    pr.get_touch_position = self._hook_get_touch_position
-    pr.get_mouse_position = self._hook_get_mouse_position
-    pr.is_mouse_button_down = self._hook_is_mouse_button_down
-    pr.is_mouse_button_pressed = self._hook_is_mouse_button_pressed  # noqa: TID251
-    pr.is_mouse_button_released = self._hook_is_mouse_button_released  # noqa: TID251
-    pr.get_mouse_wheel_move = self._hook_get_mouse_wheel_move
-    pr.get_key_pressed = self._hook_get_key_pressed
-    pr.get_char_pressed = self._hook_get_char_pressed
-    pr.is_key_pressed = self._hook_is_key_pressed
-    pr.is_key_down = self._hook_is_key_down
-    pr.is_key_released = self._hook_is_key_released
-    pr.is_key_up = self._hook_is_key_up
+    print("TouchInjector: hooking raylib input functions")
+    hooks = {
+      "get_touch_position": self._hook_get_touch_position,
+      "get_mouse_position": self._hook_get_mouse_position,
+      "is_mouse_button_down": self._hook_is_mouse_button_down,
+      "is_mouse_button_pressed": self._hook_is_mouse_button_pressed,
+      "is_mouse_button_released": self._hook_is_mouse_button_released,
+      "get_mouse_wheel_move": self._hook_get_mouse_wheel_move,
+      "get_key_pressed": self._hook_get_key_pressed,
+      "get_char_pressed": self._hook_get_char_pressed,
+      "is_key_pressed": self._hook_is_key_pressed,
+      "is_key_down": self._hook_is_key_down,
+      "is_key_released": self._hook_is_key_released,
+    }
+    for name, hook in hooks.items():
+      setattr(pr, name, hook)

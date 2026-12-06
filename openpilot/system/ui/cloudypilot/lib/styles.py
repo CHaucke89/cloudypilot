@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from openpilot.system.ui.sunnypilot.lib.styles import Base
 
-import pyray as rl
+import raylib_nb as rl
 
 
 @dataclass

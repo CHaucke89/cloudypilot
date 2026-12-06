@@ -4,7 +4,7 @@ import tempfile
 import time
 from unittest import mock
 
-import pyray as pr
+import raylib_nb as pr
 
 from openpilot.common.test import OpenpilotTestCase
 from openpilot.cloudypilot.selfdrive.ui import touch_injector
@@ -12,7 +12,7 @@ from openpilot.cloudypilot.selfdrive.ui.touch_injector import CLICK_HOLD_S, MOUS
 
 HOOKED = ("get_touch_position", "get_mouse_position", "is_mouse_button_down", "is_mouse_button_pressed",
           "is_mouse_button_released", "get_mouse_wheel_move", "get_key_pressed", "get_char_pressed",
-          "is_key_pressed", "is_key_down", "is_key_released", "is_key_up")
+          "is_key_pressed", "is_key_down", "is_key_released")
 
 
 class TestTouchInjector(OpenpilotTestCase):

@@ -1,14 +1,36 @@
 import math
+import random
 import time
 from enum import IntEnum
 
-import pyray as rl
+import raylib_nb as rl
 
 from openpilot.common.params import Params
 from openpilot.system.ui.lib.application import gui_app, FontWeight
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.sunnypilot.widgets.screen_saver import ScreenSaverSP
 from openpilot.system.ui.widgets import Widget
+
+_text_texture_cache: dict[tuple[int, str, int], rl.RenderTexture] = {}
+
+
+def _draw_text_pro(font: rl.Font, text: str, position: rl.Vector2, origin: rl.Vector2, rotation: float, font_size: int, color: rl.Color):
+  """Stand-in for rl.draw_text_pro, which raylib_nb doesn't bind: draw the text once into a cached texture, then draw that rotated."""
+  key = (font.texture.id, text, font_size)
+  if key not in _text_texture_cache:
+    size = measure_text_cached(font, text, font_size, 0)
+    # drawing into a texture is slow on the CPU renderer, but this runs once per string
+    rt = rl.load_render_texture(int(size.x) + 2, int(size.y) + 2)  # noqa: TID251
+    rl.begin_texture_mode(rt)
+    rl.clear_background(rl.BLANK)
+    rl.draw_text_ex(font, text, rl.Vector2(0, 0), font_size, 0, rl.WHITE)
+    rl.end_texture_mode()
+    rl.set_texture_filter(rt.texture, rl.TextureFilter.TEXTURE_FILTER_BILINEAR)
+    _text_texture_cache[key] = rt
+  tex = _text_texture_cache[key].texture
+  # render textures are stored bottom-up: flip the source rect
+  rl.draw_texture_pro(tex, rl.Rectangle(0, 0, tex.width, -tex.height), rl.Rectangle(position.x, position.y, tex.width, tex.height),
+                      origin, rotation, color)
 
 
 class ScreenSaverAnimation(IntEnum):
@@ -34,9 +56,9 @@ class ScreenSaverCP(ScreenSaverSP):
     self._animation = int(self._params.get("ScreenSaverAnimation", return_default=True))
 
   def _pick_orange_shade(self):
-    hue = rl.get_random_value(20, 40)
-    saturation = rl.get_random_value(70, 100) / 100.0
-    value = rl.get_random_value(70, 100) / 100.0
+    hue = random.randint(20, 40)
+    saturation = random.randint(70, 100) / 100.0
+    value = random.randint(70, 100) / 100.0
     return rl.color_from_hsv(hue, saturation, value)
 
   def _update_state(self):
@@ -122,7 +144,7 @@ class ScreenSaverCP(ScreenSaverSP):
   def _update_drop(self, dt: float):
     if self._needs_new_drop:
       max_x = max(int(self.rect.width - self.logo_width), 0)
-      self.x = float(rl.get_random_value(0, max_x))
+      self.x = float(random.randint(0, max_x))
       self.y = -self.logo_height
       self.color = self._pick_orange_shade()
       self._needs_new_drop = False
@@ -140,5 +162,5 @@ class ScreenSaverCP(ScreenSaverSP):
     rl.clear_background(rl.BLACK)
     origin = rl.Vector2(self.logo_width / 2, self.logo_height / 2)
     center = rl.Vector2(int(self.x) + self.logo_width / 2, int(self.y) + self.logo_height / 2)
-    rl.draw_text_pro(self.font, self.text, center, origin, self.rotation, self.font_size, 0, self.color)
+    _draw_text_pro(self.font, self.text, center, origin, self.rotation, self.font_size, self.color)
     return -1

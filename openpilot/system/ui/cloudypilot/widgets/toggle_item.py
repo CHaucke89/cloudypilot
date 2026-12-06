@@ -5,6 +5,8 @@ from openpilot.system.ui.sunnypilot.widgets.list_view import ListItemSP, ToggleA
 
 
 class ToggleActionCP(ToggleActionSP):
+  toggle: ToggleCP
+
   def __init__(self, initial_state: bool = False, enabled: bool | Callable[[], bool] = True,
                callback: Callable[[bool], None] | None = None, param: str | None = None):
     super().__init__(initial_state=initial_state, enabled=enabled, callback=callback, param=param)

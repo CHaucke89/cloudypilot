@@ -74,8 +74,10 @@ class MainLayout(Widget):
                                 open_settings=lambda: self.open_settings(PanelType.TOGGLES))
     self._home_layout._setup_widget.set_open_settings_callback(lambda: self.open_settings(PanelType.FIREHOSE))
     if gui_app.cloudypilot_ui():
-      self._home_layout._model_widget.set_open_models_callback(lambda: self.open_settings(PanelType.MODELS))
-      self._home_layout._software_widget.set_open_software_callback(lambda: self.open_settings(PanelType.SOFTWARE))
+      self._home_layout._model_widget.set_open_models_callback(  # ty: ignore[missing-attribute]
+        lambda: self.open_settings(PanelType.MODELS))  # ty: ignore[missing-attribute]
+      self._home_layout._software_widget.set_open_software_callback(  # ty: ignore[missing-attribute]
+        lambda: self.open_settings(PanelType.SOFTWARE))
     self._settings_layout.set_callbacks(on_close=self._set_mode_for_state)
 
     for layout in (self._layouts[MainState.ONROAD], self._home_body_layout):

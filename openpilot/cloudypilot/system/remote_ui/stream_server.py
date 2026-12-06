@@ -100,7 +100,7 @@ class DriveState:
 
   def start(self):
     try:
-      import cereal.messaging as messaging
+      import openpilot.cereal.messaging as messaging
     except ImportError as e:
       print(f"DriveState: cereal unavailable, not gating input here: {e}")
       return

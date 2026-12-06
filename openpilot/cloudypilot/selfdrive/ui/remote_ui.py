@@ -29,7 +29,7 @@ class RemoteUI:
 
 if __name__ == "__main__":
   # Smoke test without the full UI; run stream_server.py separately and open the page.
-  import pyray as pr
+  import raylib_nb as pr
 
   injector = TouchInjector()
   injector.start()

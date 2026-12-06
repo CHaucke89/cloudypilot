@@ -24,9 +24,10 @@ def main() -> int:
   """
   failed = False
   for name, value, limit in (
-    # cloudypilot: the remote UI streamer (flask, flask-sock) puts us 2 direct / 7 total over upstream
+    # cloudypilot: the remote UI streamer (flask, flask-sock) puts us 2 direct / 7 total over upstream,
+    # and keeping Git LFS (comma-deps-git-lfs in place of hf-xet) adds 1 more to the total
     ("Direct dependencies (all extras)", direct, 39 + 2),
-    ("Total dependencies", len(packages), 85 + 7),
+    ("Total dependencies", len(packages), 85 + 8),
     ("Venv size (MiB)", size / 1024**2, 570),
   ):
     print(f"{name}: {value:g} (limit: {limit})")

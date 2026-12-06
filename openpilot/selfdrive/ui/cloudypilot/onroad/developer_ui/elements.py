@@ -1,4 +1,4 @@
-import pyray as rl
+import raylib_nb as rl
 
 from opendbc.car.hyundai.carcontroller import compute_torque_reduction_gain
 from openpilot.selfdrive.ui.sunnypilot.onroad.developer_ui.elements import LateralControlElement, UiElement, GpsInfoElement

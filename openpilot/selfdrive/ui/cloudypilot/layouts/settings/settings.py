@@ -10,36 +10,37 @@ from openpilot.selfdrive.ui.cloudypilot.layouts.settings.steering import Steerin
 from openpilot.selfdrive.ui.cloudypilot.layouts.settings.visuals import VisualsLayoutCP
 from openpilot.system.ui.lib.multilang import tr_noop
 
-SP.OP.PanelType = IntEnum(  # type: ignore[assignment] # ty: ignore[invalid-assignment]
+PanelType = IntEnum(
   "PanelType",
   [es.name for es in SP.OP.PanelType] + ["PERSONALIZE"],
   start=0,
 )
+SP.OP.PanelType = PanelType  # type: ignore[assignment] # ty: ignore[invalid-assignment]
 
 
 class SettingsLayoutCP(SP.SettingsLayoutSP):
   def __init__(self):
     super().__init__()
 
-    self._panels.pop(SP.OP.PanelType.FIREHOSE, None)
+    self._panels.pop(PanelType.FIREHOSE, None)
 
     panel_overrides = {
-      SP.OP.PanelType.DEVICE: DeviceLayoutCP,
-      SP.OP.PanelType.DEVELOPER: DeveloperLayoutCP,
-      SP.OP.PanelType.DISPLAY: DisplayLayoutCP,
-      SP.OP.PanelType.MODELS: ModelsLayoutCP,
-      SP.OP.PanelType.STEERING: SteeringLayoutCP,
-      SP.OP.PanelType.VISUALS: VisualsLayoutCP,
+      PanelType.DEVICE: DeviceLayoutCP,
+      PanelType.DEVELOPER: DeveloperLayoutCP,
+      PanelType.DISPLAY: DisplayLayoutCP,
+      PanelType.MODELS: ModelsLayoutCP,
+      PanelType.STEERING: SteeringLayoutCP,
+      PanelType.VISUALS: VisualsLayoutCP,
     }
 
     for panel_type, layout_cls in panel_overrides.items():
       panel_info = self._panels[panel_type]
-      self._panels[panel_type] = SP.PanelInfo(panel_info.name, layout_cls(), icon=panel_info.icon)
+      self._panels[panel_type] = SP.PanelInfo(panel_info.name, layout_cls(), icon=getattr(panel_info, "icon", ""))
 
     # Dict order is nav order, so rebuild it to slot Personalize in after Display
     panels = {}
     for panel_type, panel_info in self._panels.items():
       panels[panel_type] = panel_info
-      if panel_type == SP.OP.PanelType.DISPLAY:
-        panels[SP.OP.PanelType.PERSONALIZE] = SP.PanelInfo(tr_noop("Personalize"), PersonalizeLayout(), icon="icons/menu.png")
+      if panel_type == PanelType.DISPLAY:
+        panels[PanelType.PERSONALIZE] = SP.PanelInfo(tr_noop("Personalize"), PersonalizeLayout(), icon="icons/menu.png")
     self._panels = panels

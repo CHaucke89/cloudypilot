@@ -1,7 +1,7 @@
-import pyray as rl
+import raylib_nb as rl
 from openpilot.selfdrive.ui.onroad.model_renderer import ModelRenderer
 from openpilot.selfdrive.ui.ui_state import ui_state
-from openpilot.system.ui.lib.shader_polygon import draw_polygon, Gradient
+from openpilot.system.ui.lib.polygon import draw_polygon, Gradient
 
 ORANGE_PATH_GRADIENT = Gradient(
   start=(0.0, 1.0),

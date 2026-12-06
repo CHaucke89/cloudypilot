@@ -1,4 +1,4 @@
-import pyray as rl
+import raylib_nb as rl
 import socket
 import time
 from collections.abc import Callable
@@ -369,7 +369,8 @@ class SidebarCP(Widget, SidebarSP):
       self._suppress_release = False
       self._press_key = None
       if not ui_state.started:
-        self._press_key = next((key for key, rect in self._tile_rects.items() if rl.check_collision_point_rec(mouse_event.pos, rect)), None)
+        pos = rl.Vector2(mouse_event.pos.x, mouse_event.pos.y)
+        self._press_key = next((key for key, rect in self._tile_rects.items() if rl.check_collision_point_rec(pos, rect)), None)
         self._press_t, self._press_pos = mouse_event.t, mouse_event.pos
     elif mouse_event.left_released:
       if self._drag_key is not None:
@@ -390,13 +391,13 @@ class SidebarCP(Widget, SidebarSP):
       self._suppress_release = False
       return
 
-    if rl.check_collision_point_rec(mouse_pos, SETTINGS_BTN):
+    if rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), SETTINGS_BTN):
       if self._on_settings_click:
         self._on_settings_click()
-    elif rl.check_collision_point_rec(mouse_pos, HOME_BTN) and ui_state.started:
+    elif rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), HOME_BTN) and ui_state.started:
       if self._on_flag_click:
         self._on_flag_click()
-    elif self._recording_audio and rl.check_collision_point_rec(mouse_pos, self._mic_indicator_rect):
+    elif self._recording_audio and rl.check_collision_point_rec(rl.Vector2(mouse_pos.x, mouse_pos.y), self._mic_indicator_rect):
       if self._open_settings_callback:
         self._open_settings_callback()
 
@@ -420,7 +421,7 @@ class SidebarCP(Widget, SidebarSP):
 
     tint = Colors.BUTTON_PRESSED if (ui_state.started and flag_pressed) else Colors.BUTTON_NORMAL
     if icon_opacity < 1.0:
-      tint = rl.Color(tint[0], tint[1], tint[2], int(255 * icon_opacity))
+      tint = rl.Color(tint.r, tint.g, tint.b, int(255 * icon_opacity))
     rl.draw_texture_ex(button_img, button_pos, 0.0, 1.0, tint)
 
     # Microphone button

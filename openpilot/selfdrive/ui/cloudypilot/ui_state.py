@@ -1,3 +1,4 @@
+from openpilot.common.params import Params
 from openpilot.cloudypilot.system.remote_ui.client_state import ClientStateReader
 
 QUICK_TOGGLE_SHOW_PARAMS = (
@@ -8,6 +9,8 @@ QUICK_TOGGLE_SHOW_PARAMS = (
 
 
 class UIStateCP:
+  params: Params
+
   def __init__(self):
     self.torque_bar_fade: bool = False
     self.use_feet: bool = False
