@@ -122,7 +122,7 @@ jobs:
         key: scons-${{ runner.os }}-${{ github.job }}-${{ github.sha }}
         restore-keys: scons-${{ runner.os }}-${{ github.job }}-
     - name: Build openpilot
-      run: scons
+      run: tools/op.sh build
     - name: Run unit tests
       timeout-minutes: ${{ contains(runner.name, 'nsc') && 2 || 999 }}
       env:
