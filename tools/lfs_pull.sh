@@ -5,8 +5,9 @@ set -euo pipefail
 
 GITHUB_LFS_URL="https://github.com/CHaucke89/cloudypilot.git/info/lfs"
 
-# These objects were never uploaded to any LFS server (not here, not upstream), so pulling them 404s.
-UNAVAILABLE="openpilot/sunnypilot/modeld_v2/models/driving_warp_*_tinygrad.pkl"
+# .lfsconfig's fetchexclude lists objects that were never uploaded anywhere. Both git config's
+# lfs.fetchexclude and --exclude override it, so it's added back to the merged list.
+UNAVAILABLE="$(git config -f "$(git rev-parse --show-toplevel)/.lfsconfig" lfs.fetchexclude || true)"
 
 # An --exclude on the command line replaces lfs.fetchexclude, so merge the two to keep CI's exclusions.
 args=()
@@ -19,7 +20,8 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-args+=(--exclude="${exclude:+$exclude,}$UNAVAILABLE")
+exclude="${exclude:+$exclude,}$UNAVAILABLE"
+args+=(--exclude="${exclude%,}")
 
 if ! git lfs pull "${args[@]}"; then
   echo "LFS pull from GitLab failed, fetching what's missing from GitHub" >&2
