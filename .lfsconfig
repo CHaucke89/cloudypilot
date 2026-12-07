@@ -1,6 +1,7 @@
 [lfs]
 	url = https://gitlab.com/CHaucke89/cloudypilot-lfs.git/info/lfs
 	locksverify = false
+	fetchexclude = openpilot/sunnypilot/modeld_v2/models/driving_warp_*_tinygrad.pkl
 
 [remote "upstream"]
 	lfsurl = https://gitlab.com/sunnypilot/public/sunnypilot-new-lfs.git/info/lfs
