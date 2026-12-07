@@ -11,7 +11,7 @@ GITLAB_LFS_URL="$(git config -f "$LFSCONFIG" lfs.url)"
 UNAVAILABLE="$(git config -f "$LFSCONFIG" lfs.fetchexclude || true)"
 export GITLAB_LFS_TOKEN
 
-files="$(git lfs ls-files --json ${UNAVAILABLE:+--exclude="$UNAVAILABLE"} "$REF")"
+files="$(git lfs ls-files --json --exclude="$UNAVAILABLE" "$REF")"
 objects="$(jq -c '[.files[] | {oid, size}] | unique_by(.oid)' <<<"$files")"
 
 missing="$(jq -n --argjson o "$objects" '{operation: "upload", transfer: ["basic"], objects: $o}' \
