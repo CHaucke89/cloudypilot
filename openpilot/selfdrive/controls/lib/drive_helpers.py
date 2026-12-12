@@ -1,4 +1,5 @@
 import numpy as np
+from opendbc.car.lateral import ISO_LATERAL_ACCEL
 from openpilot.common.constants import ACCELERATION_DUE_TO_GRAVITY
 from openpilot.common.realtime import DT_CTRL, DT_MDL
 
@@ -10,7 +11,8 @@ MIN_STABLE_DELAY = 0.3
 
 # EU guidelines
 MAX_LATERAL_JERK = 5.0  # m/s^3
-MAX_LATERAL_ACCEL_NO_ROLL = 3.0  # m/s^2
+# Shares opendbc's limit, which this fork raises past ISO 11270's 3.0, so the car and panda limits aren't capped here first
+MAX_LATERAL_ACCEL_NO_ROLL = ISO_LATERAL_ACCEL  # m/s^2
 
 
 def should_stop(v_ego: float, a_target: float) -> bool:
