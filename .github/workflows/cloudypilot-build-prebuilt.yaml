@@ -214,6 +214,8 @@ jobs:
           export VIRTUAL_ENV=$UV_PROJECT_ENVIRONMENT
           export TMPDIR=${CI_ROOT}/tmp
           mkdir -p "$TMPDIR"
+          # a job killed mid-create (OOM, full disk) leaves a venv without bin/activate, which uv sync reuses as is
+          [ -f "$UV_PROJECT_ENVIRONMENT/bin/activate" ] || rm -rf "$UV_PROJECT_ENVIRONMENT"
           # not the /usr/comma/shims/uv wrapper: it runs as root, remounts / rw, and swallows uv's exit code
           # tools extra: SConstruct imports comma-deps-ncurses unconditionally
           /usr/bin/uv sync --frozen --extra tools
