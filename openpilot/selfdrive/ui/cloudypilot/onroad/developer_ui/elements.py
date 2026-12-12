@@ -17,6 +17,7 @@ class TorqueReductionGainElement(LateralControlElement):
 
     torque_reduction_gain = compute_torque_reduction_gain(
       steering_torque=car_state.steeringTorque,
+      angle_error=sm['carOutput'].actuatorsOutput.steeringAngleDeg - car_state.steeringAngleDeg,
       v_ego=car_state.vEgo,
       lat_active=lat_active,
       last_gain=self.last_gain
