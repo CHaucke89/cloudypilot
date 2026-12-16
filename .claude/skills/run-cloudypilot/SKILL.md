@@ -33,10 +33,6 @@ scons -j$(nproc) msgq_repo/ openpilot/cereal/ openpilot/common/ openpilot/selfdr
 The first three targets are all the UI needs; `openpilot/selfdrive/controls/` adds the MPC
 solvers the controls tests import. Cold, on 4 cores, the whole line takes about 20 s.
 
-A fresh clone shows five `openpilot/common/tests/fixtures/qrcode_*.npz` files as modified.
-They are committed as plain blobs but `.gitattributes` marks `*.npz` as LFS. Leave them out
-of commits.
-
 ## Run (agent path): the driver
 
 One-shot, commands piped in (exits after the last line):
