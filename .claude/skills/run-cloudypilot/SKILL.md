@@ -1,6 +1,6 @@
 ---
 name: run-cloudypilot
-description: Run, drive and screenshot the cloudypilot comma 3x UI headless (home, sidebar tiles, settings panels, toggles, Remote UI). Use when asked to run/start/launch the UI, take a screenshot, tap through settings, or check a UI change works in the real app.
+description: Run, drive and screenshot the cloudypilot comma 3x UI headless (home, sidebar tiles, settings panels, toggles, Remote UI), and simulate a car's steering controller (EV9/HKG angle steering filter, rate limits, torque reduction gain). Use when asked to run/start/launch the UI, take a screenshot, tap through settings, check a UI change works in the real app, or check a steering/opendbc car controller change.
 ---
 
 # Run cloudypilot (comma 3x UI)
@@ -10,6 +10,10 @@ driver `.claude/skills/run-cloudypilot/driver.py` launches it (BIG UI, 2160x1080
 temporary params prefix, feeds fake `deviceState`/`pandaStates`/GPS, and reads commands on
 stdin: tap, swipe, screenshot, set params, dump the widget tree. Touches go through
 cloudypilot's own `TouchInjector` socket, the same path Remote UI uses.
+
+For steering and opendbc changes (filter, rate limits, torque reduction gain), the second
+driver `.claude/skills/run-cloudypilot/car.py` runs a car's real `CarController` in a
+closed loop at 100 Hz and prints or plots what it commands. No build needed for it.
 
 All paths are relative to the repo root.
 
@@ -23,11 +27,11 @@ Nothing extra to install: the container already has `libegl1`/`libgles2`/mesa, a
 ```bash
 tools/op.sh setup                      # ~3 min: submodules, uv venv, LFS
 source .venv/bin/activate
-scons -j$(nproc) msgq_repo/ openpilot/cereal/ openpilot/common/   # all the UI needs
+scons -j$(nproc) msgq_repo/ openpilot/cereal/ openpilot/common/ openpilot/selfdrive/controls/
 ```
 
-`op.sh setup` prints a 404 for `big_driving_tinygrad.pkl` from the GitLab LFS server, then
-gets it from GitHub; that is fine (`git lfs fsck --pointers` says OK).
+The first three targets are all the UI needs; `openpilot/selfdrive/controls/` adds the MPC
+solvers the controls tests import. Cold, on 4 cores, the whole line takes about 20 s.
 
 ## Run (agent path): the driver
 
@@ -115,6 +119,44 @@ const { chromium } = require('playwright');
 `tmux send-keys -t ui 'eval main._current_mode' Enter` confirms the click landed
 (`MainState.SETTINGS`). Stop with `quit` in `ui`, then `tmux kill-server`.
 
+## Run: steering controller sim (`car.py`)
+
+```bash
+source .venv/bin/activate
+python .claude/skills/run-cloudypilot/car.py --speed 8 --target 20 --driver-torque 140 \
+  --seconds 1 --every 25 --plot /tmp/cloudypilot-ui/car-assist.png 2>/dev/null
+```
+
+```
+car=KIA_EV9 lfa_alt=False angle_max=176.7 max_rate=10 car_lat_lag=0.140s speed=8.0m/s (18 mph)
+    t  target  filter  command measured tq_out msgs
+ 0.00   20.00    1.33     1.33     0.22  0.020 2
+ 0.25   20.00   16.67    16.67    14.92  0.520 2
+ 0.50   20.00   19.41    19.41    19.08  0.860 2
+ 0.75   20.00   19.89    19.89    19.84  0.716 2
+```
+
+Columns: `target` is `actuators.steeringAngleDeg`, `filter` the controller's low-pass state,
+`command` the angle it sends after rate limits, `measured` a fake EPS following the command,
+`tq_out` the torque reduction gain (0 to 1), `msgs` the CAN messages sent that frame. The
+plot draws all of them over time; open the PNG to see the filter lag.
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--car NAME` | `KIA_EV9` | any opendbc platform with angle steering |
+| `--lfa-alt` | off | fingerprint with CCNC + LFA_ALT, so it steers through LFA_ALT (175 deg, 2.2 deg/frame) |
+| `--can BUS:ADDR` | | extra fingerprint message, repeatable |
+| `--speed M/S` | 10 | `vEgo` and `vEgoRaw` |
+| `--target DEG` / `--ramp DEG/S` | 10 / 0 | step to the target, or ramp to it |
+| `--start-angle DEG` | 0 | |
+| `--driver-torque NM` | 0 | `steeringTorque`; same sign as the angle error means the driver helps |
+| `--eps-tau S` | 0.05 | made-up lag from command to measured angle |
+| `--seconds`, `--every N`, `--plot PNG` | 1, 10, none | run length, print every N frames, save a plot |
+
+To compare before and after a change, run the same flags on both checkouts (or with the
+opendbc submodule at both commits) and diff the output. For example `--driver-torque 140`
+vs `-140` shows the assist-direction gain from opendbc #4: 0.860 vs 0.716 at t=0.5.
+
 ## Run (human path)
 
 On the device, manager starts `openpilot/selfdrive/ui/ui.py`. It opens a window and gives no
@@ -124,8 +166,11 @@ handle for input or screenshots, so headless it is no use; the driver wraps the 
 ## Test
 
 ```bash
-RAYLIB_BACKEND=headless python tools/test_runner.py openpilot/selfdrive/ui   # 51 passed, 1 skipped, ~8 s
-ruff check .claude/skills/run-cloudypilot/driver.py && ty check .claude/skills/run-cloudypilot/driver.py
+RAYLIB_BACKEND=headless python tools/test_runner.py openpilot/selfdrive/ui   # 73 passed, 1 skipped, ~7 s
+python tools/test_runner.py openpilot/cloudypilot                             # 21 passed: fork's own tests
+python tools/test_runner.py openpilot/selfdrive/controls/tests                # 63 passed, ~4 s
+python tools/test_runner.py opendbc_repo/opendbc/car/hyundai/tests            # 14 passed, 2 skipped
+ruff check .claude/skills/run-cloudypilot/ && ty check .claude/skills/run-cloudypilot/*.py
 ```
 
 Bare `pytest` is not in the venv; use `tools/test_runner.py`.
@@ -151,9 +196,25 @@ Bare `pytest` is not in the venv; use `tools/test_runner.py`.
 - Before #49, Remote UI dropped a press and release that arrived in the same poll, so a
   plain Playwright `mouse.click` did nothing. The `{ delay: 100 }` above works either way.
 - In the tmux command, quote `"^drv>"`: unquoted, `>` redirects output to a file named `^drv`.
+- `car.py` builds `CarParams` from an almost empty fingerprint, so detection that keys off
+  CAN messages is off unless you add them. An EV9 is always angle steering (it's in
+  `ANGLE_STEERING_MODEL_BY_CAR`), but LFA_ALT needs `--lfa-alt`. Torque-steering platforms
+  are refused, since the sim only feeds an angle target.
+- `car.py` calls `CI.update([])` every frame before overwriting `CS.out`. The controller
+  copies stock camera messages from `CarState` (`lkas11`, CCNC `msg_161`), and without the
+  empty update those attributes don't exist (`AttributeError: ... 'lkas11'`,
+  `KeyError: 'ALERTS_2'`).
+- `CarController.update` wants a capnp reader: pass `CC.as_reader()`, or it fails on
+  `as_builder`.
+- `measured` comes from a first-order lag, not a model of the EPS. Use the sim for what the
+  controller commands, not for how the car will feel.
 
 ## Troubleshooting
 
 - `Failed to connect to system D-Bus` / `FileNotFoundError` tracebacks from
   `wifi_manager.py`: harmless, no D-Bus in the container.
 - `curl localhost:8081` returns `000`: the server is still in its 10 s `wlan0` wait.
+- `ModuleNotFoundError: ... acados_ocp_solver_pyx` in the controls tests: build
+  `openpilot/selfdrive/controls/` with scons (12 s).
+- `CANParser: bus 0 not valid (timeout or missing)` from `car.py`: expected, no CAN is fed.
+  It goes to stderr; `2>/dev/null` hides it.
