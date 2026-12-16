@@ -28,6 +28,24 @@ function agnos_init {
   fi
 }
 
+function ci_runner_limits {
+  # AGNOS caps every service at 128M and system.slice at 512M, which OOM-kills the GitHub runner's builds.
+  # /run is tmpfs: it costs no rootfs space and is re-applied each boot, since AGNOS updates reset /etc.
+  local unit name dir
+  for unit in /etc/systemd/system/actions.runner.*.service; do
+    [ -f "$unit" ] || continue
+    name="$(basename "$unit")"
+    dir="/run/systemd/system/$name.d"
+    [ -f "$dir/background.conf" ] && continue
+    sudo mkdir -p "$dir"
+    # same name as AGNOS's service.d/background.conf, so it replaces that drop-in for this unit
+    printf '[Service]\nMemoryMax=infinity\n' | sudo tee "$dir/background.conf" > /dev/null
+    printf '[Service]\nSlice=ci.slice\n' | sudo tee "$dir/slice.conf" > /dev/null
+    sudo systemctl daemon-reload
+    sudo systemctl try-restart "$name"
+  done
+}
+
 function setup_aliases {
   BASH_ALIASES="$HOME/.bash_aliases";
   ALIASES="alias gf='git fetch'
@@ -114,6 +132,7 @@ function launch {
   # hardware specific init
   if [ -f /AGNOS ]; then
     agnos_init
+    ci_runner_limits
   fi
 
   # write tmux scrollback to a file
