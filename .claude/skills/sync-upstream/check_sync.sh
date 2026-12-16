@@ -77,7 +77,7 @@ lfs_url="$(git show "$REF:.lfsconfig" | git config -f - lfs.url)"
 sub_url="$(git show "$REF:.gitmodules" | git config -f - submodule.opendbc.url)"
 [[ "$sub_url" == *CHaucke89/opendbc* ]] && pass "opendbc submodule URL is the fork" || fail "opendbc submodule URL is $sub_url"
 
-unsafe="$(git grep -niE 'permalatch|perma_latch|alwaysoffdm|always_off_dm' "$REF" -- . 2>/dev/null)"
+unsafe="$(git grep -niE 'permalatch|perma_latch|alwaysoffdm|always_off_dm' "$REF" -- . ':!.claude' 2>/dev/null)"
 [ -z "$unsafe" ] && pass "no PermaLatch / Always-Off DM on master" || fail "unsafe dev-only code:"$'\n'"$unsafe"
 
 pin="$(git ls-tree "$REF" opendbc_repo | awk '{print $3}')"
