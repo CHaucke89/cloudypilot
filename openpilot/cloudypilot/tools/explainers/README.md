@@ -31,7 +31,7 @@ Clips are published, so `channels.py` reads only the services, fields and params
 
 Speed and steering angle over time can still be pieced together into a rough path, so:
 
-- `clip` refuses windows in the first 60 s of a drive (segment 0) unless you pass `--allow-drive-start`.
+- `clip` refuses windows in the first 60 s of a drive unless you pass `--allow-drive-start`. That covers any input that includes segment 0 or might: a `--0` segment, a whole route, a range starting at 0, or a negative index.
 - It can't tell where a drive ends, so don't take clips from a drive's last minute either.
 - Keep clips short. 20 to 40 s is plenty.
 

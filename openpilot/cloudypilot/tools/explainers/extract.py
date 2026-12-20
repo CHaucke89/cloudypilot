@@ -11,14 +11,36 @@ from openpilot.cloudypilot.tools.explainers.channels import Channels, read_chann
 
 # The first minute of a drive starts near wherever the car was parked
 DRIVE_START_GUARD_S = 60.
-# A local segment directory (.../<route>--0/rlog.zst) or a route identifier (dongle|route/0, /0:3)
+# A local segment directory or file in one: .../<route>--0/rlog.zst
 FIRST_SEGMENT_PATH = re.compile(r"--0(/[^/]+)?$")
-FIRST_SEGMENT_ROUTE = re.compile(r"\|[^/]+/0(:|/|$)")
+
+
+def _range_may_include_zero(spec: str) -> bool:
+  # LogReader reads a route with no segment spec from segment 0. Negative indexes and steps depend on how many
+  # segments the route has, which isn't known without listing it, so they count as possibly segment 0.
+  if not spec:
+    return True
+  from openpilot.tools.lib.helpers import RE
+  m = re.fullmatch(RE.SLICE, spec)
+  if m is None:
+    return True
+  start, step = m.group("start"), m.group("step")
+  return start is None or int(start) <= 0 or (step is not None and int(step) < 0)
+
+
+def _may_read_segment_zero(log: str) -> bool:
+  from openpilot.tools.lib.helpers import RE
+  from openpilot.tools.lib.logreader import parse_indirect
+  identifier = parse_indirect(log).replace("\\", "/").rstrip("/")
+  if FIRST_SEGMENT_PATH.search(identifier):
+    return True
+  route = re.fullmatch(RE.SEGMENT_RANGE, identifier)
+  return route is not None and _range_may_include_zero(route.group("slice") or "")
 
 
 def starts_drive(logs: list[str]) -> bool:
-  first = logs[0].replace("\\", "/").rstrip("/")
-  return bool(FIRST_SEGMENT_PATH.search(first) or FIRST_SEGMENT_ROUTE.search(first))
+  """Whether segment 0 of a drive is, or may be, among the logs. Samples are sorted, so clip times start there."""
+  return any(_may_read_segment_zero(log) for log in logs)
 
 
 def load(logs: list[str]) -> Channels:
