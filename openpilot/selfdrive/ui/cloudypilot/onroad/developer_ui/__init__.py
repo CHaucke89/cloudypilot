@@ -1,4 +1,5 @@
 import raylib_nb as rl
+from opendbc.sunnypilot.car.hyundai.values import HyundaiFlagsSP
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.selfdrive.ui.sunnypilot.onroad.developer_ui import DeveloperUiRenderer
 from openpilot.selfdrive.ui.cloudypilot.onroad.developer_ui.elements import TorqueReductionGainElement, AltitudeElement
@@ -9,6 +10,13 @@ class DeveloperUiRendererCP(DeveloperUiRenderer):
     super().__init__()
     self.torque_reduction_gain_elem = TorqueReductionGainElement()
     self.altitude_elem = AltitudeElement()
+
+  @staticmethod
+  def _has_torque_reduction_gain() -> bool:
+    CP, CP_SP = ui_state.CP, ui_state.CP_SP
+    if CP is None or CP_SP is None:
+      return False
+    return CP.brand == "hyundai" and bool(CP_SP.flags & HyundaiFlagsSP.CANFD_ANGLE_STEERING)
 
   def _draw_bottom_dev_ui(self, rect: rl.Rectangle) -> None:
     sm = ui_state.sm
@@ -32,9 +40,12 @@ class DeveloperUiRendererCP(DeveloperUiRenderer):
           self.lat_accel_factor_elem.update(sm, ui_state.is_metric),
         ])
     else:
-      # Non-torque: show steering torque and torque reduction gain (replaces GPS bearing)
+      # Non-torque: show steering torque, plus torque reduction gain on HKG CAN-FD angle steering or GPS bearing otherwise
       elements.append(self.steering_torque_elem.update(sm, ui_state.is_metric))
-      elements.append(self.torque_reduction_gain_elem.update(sm, ui_state.is_metric))
+      if self._has_torque_reduction_gain():
+        elements.append(self.torque_reduction_gain_elem.update(sm, ui_state.is_metric))
+      elif sm.valid['gpsLocationExternal'] or sm.valid['gpsLocation']:
+        elements.append(self.bearing_elem.update(sm, ui_state.is_metric))
 
     # Add altitude if GPS available
     if sm.valid['gpsLocationExternal'] or sm.valid['gpsLocation']:
@@ -61,4 +72,3 @@ class DeveloperUiRendererCP(DeveloperUiRenderer):
       element_center_x = int(current_x + element_widths[i] / 2)
       self._draw_bottom_dev_ui_element(element_center_x, center_y, element)
       current_x += element_widths[i] + gap_width
-

@@ -1,6 +1,5 @@
 import raylib_nb as rl
 
-from opendbc.car.hyundai.carcontroller import compute_torque_reduction_gain
 from openpilot.selfdrive.ui.sunnypilot.onroad.developer_ui.elements import LateralControlElement, UiElement, GpsInfoElement
 
 METER_TO_FOOT = 3.28084
@@ -9,23 +8,13 @@ METER_TO_FOOT = 3.28084
 class TorqueReductionGainElement(LateralControlElement):
   def __init__(self):
     self.unit = ""
-    self.last_gain = 0.0
 
   def update(self, sm, is_metric: bool) -> UiElement:
     car_state = sm['carState']
     lat_active = sm['carControl'].latActive
-    target_angle = sm['carOutput'].actuatorsOutput.steeringAngleDeg
 
-    torque_reduction_gain = compute_torque_reduction_gain(
-      steering_torque=car_state.steeringTorque,
-      target_angle=target_angle,
-      angle_error=target_angle - car_state.steeringAngleDeg,
-      v_ego=car_state.vEgo,
-      lat_active=lat_active,
-      last_gain=self.last_gain
-    )
-
-    self.last_gain = torque_reduction_gain
+    # HKG CAN-FD angle steering: get the torque reduction gain value published by carcontroller
+    torque_reduction_gain = sm['carOutput'].actuatorsOutput.torqueOutputCan
     value = f"{torque_reduction_gain:.3f}" if lat_active else "-"
     color = self.get_lat_color(lat_active, car_state.steeringPressed)
 
