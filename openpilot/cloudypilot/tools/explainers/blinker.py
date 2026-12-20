@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from dataclasses import dataclass
 from types import SimpleNamespace
 
@@ -68,11 +69,11 @@ class Candidate:
     return max(self.start - CLIP_LEAD_S, 0.), self.end + CLIP_TAIL_S
 
 
-def _between(samples: list[Sample], start: float, end: float) -> list[Sample]:
+def _between(samples: Sequence[Sample], start: float, end: float) -> list[Sample]:
   return [s for s in samples if start <= s[0] <= end]
 
 
-def blinker_episodes(car_state: list[Sample]) -> list[tuple[float, float]]:
+def blinker_episodes(car_state: Sequence[Sample]) -> list[tuple[float, float]]:
   episodes: list[list[float]] = []
   for t, v in car_state:
     if v["leftBlinker"] != v["rightBlinker"]:

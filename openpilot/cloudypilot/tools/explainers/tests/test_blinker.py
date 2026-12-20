@@ -43,7 +43,9 @@ class TestFindCandidates(OpenpilotTestCase):
     self.assertFalse(lane_change.paused)
     self.assertIsNone(lane_change.reengaged_after)
     self.assertAlmostEqual(turn.start, 33., delta=0.02)
-    self.assertAlmostEqual(turn.reengaged_after, 1.5, delta=0.02)
+    reengaged_after = turn.reengaged_after
+    assert reengaged_after is not None
+    self.assertAlmostEqual(reengaged_after, 1.5, delta=0.02)
 
   def test_clip_window_stays_inside_log(self):
     turn = find_candidates(read_channels(drive(SLOW_TURN)), SETTINGS)[0]

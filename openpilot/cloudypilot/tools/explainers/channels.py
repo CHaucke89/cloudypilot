@@ -1,5 +1,5 @@
 from bisect import bisect_right
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 # Clips are published on a public site, so this is the only path from a log to a clip. GPS, poses, cameras,
@@ -10,7 +10,8 @@ ALLOWED_FIELDS: dict[str, tuple[str, ...]] = {
 }
 ALLOWED_PARAMS = ("BlinkerPauseLateralControl", "BlinkerMinLateralControlSpeed", "BlinkerLateralReengageDelay", "IsMetric")
 
-Sample = tuple[float, dict[str, float | bool]]
+# Mapping, and Sequence in readers: dict and list are invariant, so a list of dict[str, bool] wouldn't be accepted
+Sample = tuple[float, Mapping[str, float | bool]]
 
 
 @dataclass
@@ -54,7 +55,7 @@ def time_grid(start: float, end: float, hz: float) -> list[float]:
   return [start + i / hz for i in range(int(round((end - start) * hz)) + 1)]
 
 
-def hold(samples: list[Sample], grid: list[float], name: str) -> list:
+def hold(samples: Sequence[Sample], grid: list[float], name: str) -> list:
   """Sample-and-hold onto the grid. Averaging would blend booleans and smear edges the explainers point at."""
   if not samples:
     raise ValueError(f"no samples for {name}")
