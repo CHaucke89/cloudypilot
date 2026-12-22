@@ -77,7 +77,11 @@ async function showDrive(id) {
   const steering = new SteeringView(id, {
     step: (offset) => {
       const options = visible();
-      const at = selected ? options.findIndex((event) => event.key === selected.key) : options.findIndex((event) => event.t > steering.center) - (offset > 0 ? 1 : 0);
+      let at = options.findIndex((event) => event.key === selected?.key);
+      if (at < 0) {
+        const after = options.findIndex((event) => event.t > steering.center);
+        at = (after < 0 ? options.length : after) - (offset > 0 ? 1 : 0);
+      }
       const next = options[at + offset];
       if (next) select(next);
     },

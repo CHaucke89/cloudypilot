@@ -2,8 +2,10 @@ import json
 import math
 import os
 import tempfile
+import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import zstandard as zstd
 from flask import Flask
@@ -139,6 +141,32 @@ class TestSteering(OpenpilotTestCase):
     self.assertEqual(steering([e for e in self._events(True) if e.which() != "deviceMotion"])["latAccel"], [None] * 2)
 
 
+class TestSummarizer(OpenpilotTestCase):
+  def setUp(self):
+    super().setUp()
+    self.procs = [Mock(**{"poll.return_value": None}) for _ in range(3)]
+    popen = patch.object(web.subprocess, "Popen", side_effect=self.procs)
+    popen.start()
+    self.addCleanup(popen.stop)
+    self.summarizer = web.Summarizer()
+
+  def test_opened_drives_take_turns(self):
+    self.summarizer.request(["a"])
+    for drive in ("b", "a", "b"):
+      self.assertTrue(self.summarizer.request([drive]))
+    self.procs[0].terminate.assert_not_called()
+    self.procs[0].poll.return_value = self.procs[0].returncode = 0
+    self.summarizer.request(["b"])
+    self.assertEqual(self.summarizer.drives, ["b"])
+
+  def test_opened_drive_interrupts_read_ahead(self):
+    self.summarizer.request(["a", "b"], read_ahead=True)
+    self.summarizer.request(["b"])
+    self.procs[0].terminate.assert_called_once()
+    self.summarizer.request(["a", "c"], read_ahead=True)
+    self.assertEqual(self.summarizer.drives, ["b"])
+
+
 class TestFiles(OpenpilotTestCase):
   def setUp(self):
     super().setUp()
@@ -192,6 +220,16 @@ class TestFiles(OpenpilotTestCase):
       self.assertEqual(self._get(f"/{DRIVE}")[1]["unread"], [0, 1])
       self.assertEqual(self._get(f"/{DRIVE}/steering/0")[0], 409)
       popen.assert_not_called()
+      run.assert_not_called()
+
+  def test_car_starting_while_a_chart_is_queued(self):
+    parked = [True]
+    with patch.object(web, "is_parked", side_effect=lambda: parked[0]), patch.object(web.subprocess, "run") as run, ThreadPoolExecutor() as pool:
+      with web.steering_lock:
+        request = pool.submit(self._get, f"/{DRIVE}/steering/0")
+        time.sleep(0.1)
+        parked[0] = False
+      self.assertEqual(request.result(timeout=5)[0], 409)
       run.assert_not_called()
 
   def test_api(self):

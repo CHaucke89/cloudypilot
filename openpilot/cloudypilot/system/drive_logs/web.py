@@ -22,25 +22,26 @@ steering_lock = threading.Lock()
 
 
 class Summarizer:
-  """Runs at most one summarize worker. A newly requested drive replaces the one being read."""
+  """Runs at most one summarize worker. An opened drive interrupts read-ahead, but waits for another opened drive."""
 
   def __init__(self):
     self.lock = threading.Lock()
     self.proc: subprocess.Popen | None = None
     self.drives: list[str] = []
+    self.read_ahead = False
 
-  def request(self, drives: list[str], replace: bool) -> bool:
+  def request(self, drives: list[str], read_ahead: bool = False) -> bool:
     """Returns False if the worker crashed on these drives."""
     with self.lock:
       if self.proc is not None and self.proc.poll() is None:
-        if not replace or self.drives[0] == drives[0]:
+        if read_ahead or not self.read_ahead or self.drives[0] == drives[0]:
           return True
         self.proc.terminate()
         self.proc.wait()
       elif self.proc is not None and self.proc.returncode > 0 and self.drives == drives:
         self.proc = None
         return False
-      self.drives = drives
+      self.drives, self.read_ahead = drives, read_ahead
       self.proc = subprocess.Popen([*WORKER, "summarize", *drives], cwd=BASEDIR)
       return True
 
@@ -78,7 +79,7 @@ def list_drives():
 
   parked = is_parked()
   unread = [d["id"] for d in drives[:RECENT_DRIVES] if d["counts"] is None]
-  reading = bool(unread) and parked and summarizer.request(unread, replace=False)
+  reading = bool(unread) and parked and summarizer.request(unread, read_ahead=True)
   return jsonify({"drives": drives, "parked": parked, "reading": reading})
 
 
@@ -87,7 +88,7 @@ def get_drive(drive: str):
   segments = get_segments(drive)
   cache = DriveCache(drive, segments)
   parked = is_parked()
-  failed = bool(cache.missing) and parked and not summarizer.request([drive], replace=True)
+  failed = bool(cache.missing) and parked and not summarizer.request([drive])
 
   combined = combine(cache.summaries())
   return jsonify({
@@ -113,10 +114,10 @@ def get_steering(drive: str, segment: int):
   log_path = find_log(path, "rlog") or find_log(path, "qlog")
   if log_path is None:
     abort(404)
-  if not is_parked():
-    return jsonify({"error": "Steering charts can be opened once the car is parked."}), 409
 
   with steering_lock:
+    if not is_parked():
+      return jsonify({"error": "Steering charts can be opened once the car is parked."}), 409
     try:
       result = subprocess.run([*WORKER, "steering", str(log_path)], cwd=BASEDIR, capture_output=True, timeout=STEERING_TIMEOUT_S, check=True)
     except subprocess.SubprocessError as e:
