@@ -84,13 +84,14 @@ def save_tuning(drive: str, record: dict[str, Any], directory: Path | None = Non
   _write_json(_tuning_dir(directory) / f"{drive}.json", {"version": TUNING_VERSION, **record})
 
 
+def read_tuning(drive: str, directory: Path | None = None) -> dict[str, Any] | None:
+  try:
+    record = json.loads((_tuning_dir(directory) / f"{drive}.json").read_text())
+    return record if record["version"] == TUNING_VERSION else None
+  except (OSError, ValueError, KeyError):
+    return None
+
+
 def load_tuning(directory: Path | None = None) -> dict[str, dict[str, Any]]:
-  records = {}
-  for path in _tuning_dir(directory).glob("*.json"):
-    try:
-      record = json.loads(path.read_text())
-      if record["version"] == TUNING_VERSION:
-        records[path.stem] = record
-    except (OSError, ValueError, KeyError):
-      continue
-  return records
+  drives = [path.stem for path in _tuning_dir(directory).glob("*.json")]
+  return {drive: record for drive in drives if (record := read_tuning(drive, directory))}

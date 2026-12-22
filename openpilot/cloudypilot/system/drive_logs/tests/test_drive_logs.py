@@ -351,3 +351,12 @@ class TestFiles(OpenpilotTestCase):
       cache.prune([])
       after = self._get("", "tuning")[1]
       self.assertEqual((after["unread"], after["versions"][0]["drives"][0]["stored"]), (0, False))
+
+  def test_partly_deleted_drive_keeps_its_tuning(self):
+    write_log(self.root / f"{DRIVE}--0" / "qlog.zst", driving(5))
+    self._summarize()
+    before = cache.load_tuning()[DRIVE]
+    shutil.rmtree(self.root / f"{DRIVE}--0")
+    (self.cache_dir / f"{DRIVE}.json").unlink()
+    self.assertEqual(self._summarize().missing, [])
+    self.assertEqual(cache.load_tuning()[DRIVE], before)

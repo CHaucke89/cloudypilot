@@ -7,7 +7,7 @@ import sys
 import time
 from pathlib import Path
 
-from openpilot.cloudypilot.system.drive_logs.cache import DriveCache, prune, save_tuning
+from openpilot.cloudypilot.system.drive_logs.cache import DriveCache, prune, read_tuning, save_tuning
 from openpilot.cloudypilot.system.drive_logs.drives import Segments, approximate_start, find_drives
 from openpilot.cloudypilot.system.drive_logs.parser import combine, read_events, steering, summarize
 from openpilot.cloudypilot.system.drive_logs.tuning import combine_tuning, measure
@@ -43,9 +43,12 @@ def summarize_drive(cache: DriveCache) -> None:
 
 
 def summarize_tuning(drive: str, segments: Segments, cache: DriveCache) -> None:
+  # Drives are deleted a segment at a time, and the record should keep covering the whole drive
+  if (record := read_tuning(drive)) and record.get("segments", 0) > len(segments):
+    return
   summaries = cache.summaries()
   start = combine(summaries)["epoch"] or approximate_start(segments)
-  save_tuning(drive, {"start": start, **combine_tuning(s["tuning"] for s in summaries)})
+  save_tuning(drive, {"start": start, "segments": len(segments), **combine_tuning(s["tuning"] for s in summaries)})
 
 
 def main() -> None:

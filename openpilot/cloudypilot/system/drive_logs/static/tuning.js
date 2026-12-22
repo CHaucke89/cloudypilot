@@ -195,7 +195,8 @@ export class TuningView {
     this.learnedCard = h("section", { class: "card" }, h("h2", {}, "Learned values"),
       h("p", { class: "muted" }, "What openpilot worked out about the car by itself, one point per drive."), this.learned.element, this.learned.when);
     this.element = h("div", { hidden: true }, this.filters, this.charts, this.versionList, this.learnedCard);
-    new ResizeObserver(() => this.data && this.renderCharts()).observe(this.element);
+    // Opening a version changes the height, and rendering again would clear the drive that's picked
+    new ResizeObserver(() => this.data && this.charts.clientWidth !== this.width && this.renderCharts()).observe(this.element);
   }
 
   update(data) {
@@ -262,6 +263,7 @@ export class TuningView {
   }
 
   renderCharts() {
+    this.width = this.charts.clientWidth;
     const learned = this.data.learned.filter((drive) => drive.car === this.car);
     this.learnedCard.hidden = !learned.length;
     if (learned.length) this.learned.update(learned);
@@ -279,7 +281,7 @@ export class TuningView {
   }
 
   renderMetric(metric) {
-    const width = this.charts.clientWidth - 32;
+    const width = this.width - 32;
     const rows = this.shown.map((version) => ({
       version,
       average: version.total.seconds >= MIN_VERSION_S ? metric.value(version.total) : NaN,
