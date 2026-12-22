@@ -202,7 +202,6 @@ class TestMeasure(OpenpilotTestCase):
   def test_only_steering_time_counts(self):
     cell = self._cell(off={i / 10 for i in range(100, 200)})
     self.assertAlmostEqual(cell["seconds"], 10, delta=0.3)
-    self.assertAlmostEqual(cell["metres"], 300, delta=9)
     self.assertEqual(measure(driving(5, off={i / 10 for i in range(50)}))["cells"], {})
 
   def test_learned_values(self):

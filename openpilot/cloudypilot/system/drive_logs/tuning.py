@@ -73,7 +73,7 @@ def _interp(t: np.ndarray, samples: list[tuple[float, float]]) -> np.ndarray:
 
 
 def _new_cell() -> dict[str, float]:
-  return dict.fromkeys(("seconds", "metres", "overrides", "angleError", "angleSamples", "accelError", "accelSamples"), 0)
+  return dict.fromkeys(("seconds", "overrides", "angleError", "angleSamples", "accelError", "accelSamples"), 0)
 
 
 def measure(events: Iterable[Any]) -> Tuning:
@@ -147,7 +147,6 @@ def measure(events: Iterable[Any]) -> Tuning:
         continue
       cell = _new_cell()
       cell["seconds"] = float(elapsed[here & steering].sum())
-      cell["metres"] = float((elapsed * speed)[here & steering].sum())
       cell["overrides"] = int((here & overrides).sum())
       for name, error in (("angle", angle_error), ("accel", accel_error)):
         known = here & hands_off & np.isfinite(error)
