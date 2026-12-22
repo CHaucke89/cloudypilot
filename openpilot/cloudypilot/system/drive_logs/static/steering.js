@@ -7,6 +7,7 @@ const MPH = 2.23694;
 const KPH = 3.6;
 // The browser keeps responses for an hour, so bump this when their columns change
 const DATA_VERSION = 2;
+const NO_DATA = "No steering data was logged here.";
 
 function panels(data, metric) {
   const speedUnit = metric ? "km/h" : "mph";
@@ -147,6 +148,7 @@ export class SteeringView {
       angleControl: parts.some((part) => part.angleControl),
       ...Object.fromEntries(Object.keys(parts[0]).filter((key) => key !== "angleControl").map((key) => [key, parts.flatMap((part) => part[key])])),
     } : null;
+    if (!this.data) this.status.textContent = NO_DATA;
     this.lowRate = wanted.some((n) => !this.drive.segments.find((segment) => segment.n === n).rlog);
     this.render();
   }
@@ -170,7 +172,7 @@ export class SteeringView {
   }
 
   summary(first, last) {
-    if (last - first < 2) return "No steering data was logged here.";
+    if (last - first < 2) return NO_DATA;
     const { unit, digits, series } = this.panels[0];
     const requested = this.data[series[0].key];
     const actual = this.data[series.at(-1).key];
