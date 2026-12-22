@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import tempfile
 from pathlib import Path
@@ -108,20 +109,34 @@ class TestSteering(OpenpilotTestCase):
     output.carOutput.actuatorsOutput.steeringAngleDeg = 9.
     controls = event(1, "controlsState", desiredCurvature=0.02, curvature=0.01)
     controls.controlsState.lateralControlState.init("angleState" if angle else "torqueState")
-    return [init(), control, output, controls, event(1.01, "carState", steeringAngleDeg=8., vEgo=10.)]
+    motion = [event(t, "deviceMotion", angularVelocityDevice={"z": z, "valid": True}) for t, z in ((1, -0.1), (1.05, -0.2))]
+    states = [event(t, "carState", steeringAngleDeg=8., vEgo=10.) for t in (1.025, 1.06)]
+    return [init(), control, output, controls, motion[0], states[0], motion[1], states[1]]
 
   def test_angle_control(self):
     data = steering(self._events(True))
     self.assertTrue(data["angleControl"])
-    self.assertEqual([data[k] for k in ("t", "requested", "sent", "actual")], [[1.01], [10.], [9.], [8.]])
+    self.assertEqual([data[k] for k in ("t", "requested", "sent", "actual")], [[1.025, 1.06], [10.] * 2, [9.] * 2, [8.] * 2])
 
   def test_request_is_blank_while_not_steering(self):
     data = steering(self._events(False))
-    self.assertEqual([data[k] for k in ("requested", "sent", "actual")], [[None], [None], [8.]])
+    self.assertEqual([data[k] for k in ("requested", "sent", "actual", "latAccelRequested")], [[None] * 2, [None] * 2, [8.] * 2, [None] * 2])
 
-  def test_other_cars_use_lateral_accel(self):
+  def test_other_cars_have_no_requested_angle(self):
     data = steering(self._events(True, angle=False))
-    self.assertEqual([data[k] for k in ("requested", "sent", "actual")], [[2.], [None], [1.]])
+    self.assertEqual([data[k] for k in ("requested", "sent", "latAccelRequested")], [[None] * 2, [None] * 2, [-2.] * 2])
+
+  def test_measured_lateral_accel(self):
+    # Interpolated between yaw rate samples, and blank past the last one
+    self.assertEqual(steering(self._events(True))["latAccel"], [1.5, None])
+
+  def test_measured_lateral_accel_corrects_for_mount_pitch(self):
+    events = self._events(True)
+    events.insert(1, event(0.5, "extrinsicsCalibration", rpyCalib=[0., 0.2, 0.]))
+    self.assertAlmostEqual(steering(events)["latAccel"][0], 1.5 * math.cos(0.2), places=3)
+
+  def test_no_motion_data(self):
+    self.assertEqual(steering([e for e in self._events(True) if e.which() != "deviceMotion"])["latAccel"], [None] * 2)
 
 
 class TestFiles(OpenpilotTestCase):

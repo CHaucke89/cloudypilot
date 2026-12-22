@@ -6,9 +6,11 @@ from pathlib import Path
 from typing import Any
 
 import capnp
+import numpy as np
 import zstandard as zstd
 
 from openpilot.cereal import log
+from openpilot.common.transformations.orientation import rot_from_euler
 
 FULL, STEERING, CRUISE, OFF = "full", "steering", "cruise", "off"
 MODE_BY_STATE = {(True, True): FULL, (True, False): STEERING, (False, True): CRUISE, (False, False): OFF}
@@ -212,9 +214,15 @@ def combine(summaries: Iterable[Summary]) -> Summary:
   }
 
 
+def _round(value: float, digits: int) -> float | None:
+  return round(float(value), digits) if np.isfinite(value) else None
+
+
 def steering(events: Iterable[Any]) -> dict[str, Any]:
-  """Requested, sent and measured steering for every carState in a segment."""
+  """Requested, sent and measured steering for every carState in a segment, left positive."""
   rows: list[tuple] = []
+  yaw_rates: list[tuple[float, float]] = []
+  calib_from_device = np.eye(3)
   drive_start = None
   control = output = controls = None
   angle_control = False
@@ -230,26 +238,39 @@ def steering(events: Iterable[Any]) -> dict[str, Any]:
     elif which == "controlsState":
       controls = event.controlsState
       angle_control = controls.lateralControlState.which() == "angleState"
+    elif which == "extrinsicsCalibration":
+      calib_from_device = rot_from_euler(list(event.extrinsicsCalibration.rpyCalib)).T
+    elif which == "deviceMotion" and event.deviceMotion.angularVelocityDevice.valid:
+      rate = event.deviceMotion.angularVelocityDevice
+      yaw_rates.append((event.logMonoTime, calib_from_device[2] @ (rate.x, rate.y, rate.z)))
     elif which == "carState" and control is not None and output is not None and controls is not None:
       state = event.carState
       active = control.latActive
-      if angle_control:
-        requested, sent, actual = control.actuators.steeringAngleDeg, output.steeringAngleDeg, state.steeringAngleDeg
-      else:
-        requested, actual = (c * state.vEgo ** 2 for c in (controls.desiredCurvature, controls.curvature))
-        sent = None
       rows.append((
-        round((event.logMonoTime - drive_start) / 1e9, 3),
-        round(requested, 3) if active else None,
-        round(sent, 3) if active and sent is not None else None,
-        round(actual, 3),
+        event.logMonoTime,
+        round(control.actuators.steeringAngleDeg, 3) if active and angle_control else None,
+        round(output.steeringAngleDeg, 3) if active and angle_control else None,
+        round(state.steeringAngleDeg, 3),
+        # Curvature and yaw rate are right positive
+        round(-controls.desiredCurvature * state.vEgo ** 2, 3) if active else None,
         round(state.steeringTorque, 1),
         round(output.torqueOutputCan, 3) if active else None,
-        round(state.vEgo, 2),
+        state.vEgo,
         int(state.steeringPressed),
       ))
 
   rows.sort(key=lambda row: row[0])
-  names = ("t", "requested", "sent", "actual", "driverTorque", "output", "speed", "pressed")
+  names = ("t", "requested", "sent", "actual", "latAccelRequested", "driverTorque", "output", "speed", "pressed")
   columns = zip(*rows, strict=True) if rows else ([] for _ in names)
-  return {"angleControl": angle_control, **{name: list(column) for name, column in zip(names, columns, strict=True)}}
+  data = {name: list(column) for name, column in zip(names, columns, strict=True)}
+
+  # deviceMotion is only 20 Hz, so holding its last value would add lag to the chart
+  yaw_rates.sort()
+  yaw_rate = np.interp(data["t"], *zip(*yaw_rates, strict=True), left=np.nan, right=np.nan) if yaw_rates else np.full(len(rows), np.nan)
+  return {
+    **data,
+    "angleControl": angle_control,
+    "t": [round((t - drive_start) / 1e9, 3) for t in data["t"]],
+    "latAccel": [_round(-rate * speed, 3) for rate, speed in zip(yaw_rate, data["speed"], strict=True)],
+    "speed": [round(speed, 2) for speed in data["speed"]],
+  }

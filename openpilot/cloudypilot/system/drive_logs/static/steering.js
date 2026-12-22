@@ -5,19 +5,25 @@ const PLOT_LEFT = 44;
 const PLOT_RIGHT = 8;
 const MPH = 2.23694;
 const KPH = 3.6;
+// The browser keeps responses for an hour, so bump this when their columns change
+const DATA_VERSION = 2;
 
 function panels(data, metric) {
   const speedUnit = metric ? "km/h" : "mph";
-  const steering = data.angleControl
-    ? { title: "Steering angle", unit: "°", digits: 1, minRange: 4 }
-    : { title: "Lateral acceleration", unit: " m/s²", digits: 2, minRange: 1 };
   return [
-    {
-      ...steering, height: 220,
+    ...(data.angleControl ? [{
+      title: "Steering angle", unit: "°", digits: 1, minRange: 4, height: 220,
       series: [
         { name: "Requested", key: "requested", color: "requested" },
-        ...(data.angleControl ? [{ name: "Sent to car", key: "sent", color: "sent" }] : []),
+        { name: "Sent to car", key: "sent", color: "sent" },
         { name: "Actual", key: "actual", color: "actual" },
+      ],
+    }] : []),
+    {
+      title: "Lateral acceleration", unit: " m/s²", digits: 2, minRange: 1, height: data.angleControl ? 150 : 220,
+      series: [
+        { name: "Requested", key: "latAccelRequested", color: "requested" },
+        { name: "Measured", key: "latAccel", color: "actual" },
       ],
     },
     { title: "Driver torque", unit: "", digits: 0, minRange: 4, height: 90, series: [{ key: "driverTorque", color: "single" }] },
@@ -123,7 +129,7 @@ export class SteeringView {
       this.plots.classList.add("loading");
     }
     try {
-      for (const n of missing) this.segments.set(n, await api(`api/drives/${this.driveId}/steering/${n}`));
+      for (const n of missing) this.segments.set(n, await api(`api/drives/${this.driveId}/steering/${n}?v=${DATA_VERSION}`));
     } catch (error) {
       if (request === this.request) {
         this.status.textContent = error.message;
@@ -165,18 +171,20 @@ export class SteeringView {
 
   summary(first, last) {
     if (last - first < 2) return "No steering data was logged here.";
-    const { requested, actual, pressed } = this.data;
+    const { unit, digits, series } = this.panels[0];
+    const requested = this.data[series[0].key];
+    const actual = this.data[series.at(-1).key];
+    const { pressed } = this.data;
     const misses = [];
     for (let i = first; i < last; i++) {
-      if (requested[i] !== null && !pressed[i]) misses.push(Math.abs(requested[i] - actual[i]));
+      if (requested[i] !== null && actual[i] !== null && !pressed[i]) misses.push(Math.abs(requested[i] - actual[i]));
     }
-    const { unit, digits } = this.panels[0];
     const format = (value) => value.toFixed(digits + 1) + unit;
     const notes = [];
     if (misses.length) {
       const mean = misses.reduce((sum, miss) => sum + miss, 0) / misses.length;
       const most = misses.reduce((a, b) => Math.max(a, b), 0);
-      notes.push(`Hands off, actual was ${format(mean)} from requested on average and ${format(most)} at most.`);
+      notes.push(`Hands off, ${this.panels[0].title.toLowerCase()} was ${format(mean)} from requested on average and ${format(most)} at most.`);
     }
     if (this.data.pressed.slice(first, last).some(Boolean)) notes.push("Shaded: driver turning the wheel.");
     if (this.lowRate) notes.push("Only the reduced log is left for part of this, about 10 samples a second.");
@@ -211,7 +219,7 @@ export class SteeringView {
     }
     const y = (value) => bottom - (value - low) / (high - low) * (bottom - top);
 
-    const { ticks, digits } = niceTicks(low, high, panel.height > 150 ? 5 : 3);
+    const { ticks, digits } = niceTicks(low, high, panel.height >= 150 ? 5 : 3);
     const right = this.width - PLOT_RIGHT;
     const grid = ticks.flatMap((tick) => [
       s("line", { x1: PLOT_LEFT, x2: right, y1: y(tick), y2: y(tick), stroke: Math.abs(tick) < 1e-9 ? "var(--axis)" : "var(--grid)" }),
