@@ -1,6 +1,8 @@
 import json
 import math
 import os
+import shutil
+import sys
 import tempfile
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -14,6 +16,7 @@ from openpilot.cereal import messaging
 from openpilot.cloudypilot.system.drive_logs import cache, web, worker
 from openpilot.cloudypilot.system.drive_logs.drives import find_drives
 from openpilot.cloudypilot.system.drive_logs.parser import combine, read_events, steering, summarize
+from openpilot.cloudypilot.system.drive_logs.tuning import combine_tuning, compare, measure
 from openpilot.common.test import OpenpilotTestCase
 
 DRIVE = "000000db--ee9fe46e57"
@@ -28,8 +31,10 @@ def event(t, which, size=None, **fields):
   return msg
 
 
-def init():
-  return event(0, "initData")
+def init(commit="", params=None, **fields):
+  msg = event(0, "initData", gitCommit=commit, **fields)
+  msg.initData.params.entries = [{"key": key, "value": value} for key, value in (params or {}).items()]
+  return msg
 
 
 def engagement(t, enabled, mads=None, alert="", status="normal", title=""):
@@ -141,6 +146,96 @@ class TestSteering(OpenpilotTestCase):
     self.assertEqual(steering([e for e in self._events(True) if e.which() != "deviceMotion"])["latAccel"], [None] * 2)
 
 
+def driving(seconds, requested=10., actual=9., speed=30., curvature=0., yaw_rate=0., pressed=(), blinker=False, off=()):
+  events = [event(0, "carParams", carFingerprint="KIA_EV9")]
+  for i in range(round(seconds * 10)):
+    t = i / 10
+    # qlogs sample these on different frames
+    control = event(t + 0.03, "carControl", latActive=t not in off)
+    control.carControl.actuators.steeringAngleDeg = requested(t + 0.03) if callable(requested) else requested
+    controls = event(t + 0.06, "controlsState", desiredCurvature=curvature)
+    controls.controlsState.lateralControlState.init("angleState")
+    angle = actual(t) if callable(actual) else actual
+    events += [
+      event(t, "carState", vEgo=speed, steeringAngleDeg=angle, steeringPressed=t in pressed, leftBlinker=blinker), control, controls,
+      event(t, "deviceMotion", angularVelocityDevice={"z": yaw_rate, "valid": True}),
+    ]
+  return [init("abc"), *events]
+
+
+class TestMeasure(OpenpilotTestCase):
+  def _cell(self, name="fast-straight", **kwargs):
+    return measure(driving(20, **kwargs))["cells"][name]
+
+  def _angle_error(self, **kwargs):
+    cell = self._cell(**kwargs)
+    return cell["angleError"] / cell["angleSamples"]
+
+  def test_errors(self):
+    self.assertAlmostEqual(self._angle_error(), 1., places=3)
+    cell = self._cell("fast-curve", curvature=0.002, yaw_rate=0.05)
+    self.assertAlmostEqual(cell["accelError"] / cell["accelSamples"], 0.002 * 30 ** 2 - 0.05 * 30, places=3)
+
+  def test_moving_wheel_has_no_sampling_error(self):
+    self.assertLess(self._angle_error(requested=lambda t: 20 * t, actual=lambda t: 20 * t), 0.01)
+
+  def test_speed_bands(self):
+    for speed, name in ((5, "slow-straight"), (15, "medium-straight"), (30, "fast-straight")):
+      self.assertEqual(list(measure(driving(5, speed=speed))["cells"]), [name])
+    self.assertEqual(measure(driving(5, speed=1))["cells"], {})
+
+  def test_hands_on_is_an_override_not_an_error(self):
+    held = {i / 10 for i in range(50, 71)}
+    cell = self._cell(pressed=held, actual=lambda t: 30. if t in held else 9.)
+    self.assertEqual(cell["overrides"], 1)
+    self.assertAlmostEqual(cell["angleError"] / cell["angleSamples"], 1., places=3)
+
+  def test_flickering_press_is_one_override(self):
+    self.assertEqual(self._cell(pressed={5., 5.3, 5.6, 9.})["overrides"], 2)
+
+  def test_override_that_turns_steering_off(self):
+    self.assertEqual(self._cell(pressed={5., 5.1}, off={i / 10 for i in range(50, 200)})["overrides"], 1)
+
+  def test_lane_change_nudge_is_not_an_override(self):
+    self.assertEqual(self._cell(pressed={5.}, blinker=True)["overrides"], 0)
+
+  def test_only_steering_time_counts(self):
+    cell = self._cell(off={i / 10 for i in range(100, 200)})
+    self.assertAlmostEqual(cell["seconds"], 10, delta=0.3)
+    self.assertAlmostEqual(cell["metres"], 300, delta=9)
+    self.assertEqual(measure(driving(5, off={i / 10 for i in range(50)}))["cells"], {})
+
+  def test_learned_values(self):
+    params = event(1, "vehicleParameters", valid=True, steerRatio=15.5, stiffnessFactor=1.25, angleOffsetAverageDeg=-0.5)
+    learned = {"steerRatio": 15.5, "stiffness": 1.25, "angleOffset": -0.5}
+    self.assertEqual(measure([init(), params, event(2, "lateralDelay", lateralDelay=0.3)])["learned"], learned)
+    delay = event(2, "lateralDelay", lateralDelay=0.25, status="estimated")
+    self.assertEqual(measure([init(), params, event(1.5, "vehicleParameters", steerRatio=9.), delay])["learned"], {**learned, "delay": 0.25})
+
+  def test_build(self):
+    params = {"UseCustomSR": b"1", "CustomSR": b"14.5", "LagdToggle": b"1", "CameraOffset": b"0.0", "ModelManager_ActiveBundle": b'{"displayName": "Fancy"}'}
+    build = measure([init("build", params, gitSrcCommit="source", gitSrcCommitDate="1765600000 2025-12-13 04:26:40 +0000")])["build"]
+    self.assertEqual((build["commit"], build["commitDate"], build["customSteerRatio"]), ("source", 1765600000, 14.5))
+    self.assertEqual(build["settings"], ["steer ratio 14.5", "Fancy model"])
+    self.assertEqual(measure([init("build", {"CustomSR": b"14.5", "CameraOffset": b"bad", "ModelManager_ActiveBundle": b"{"})])["build"]["settings"], [])
+
+
+class TestCompare(OpenpilotTestCase):
+  def _drive(self, start, commit="abc", params=None):
+    segment = measure([init(commit, params), *driving(5)[1:]])
+    return {"id": str(start), "start": start, "stored": True, **combine_tuning([segment, None, segment])}
+
+  def test_segments_add_up(self):
+    one = measure(driving(5))["cells"]["fast-straight"]
+    self.assertEqual(self._drive(1)["cells"]["fast-straight"], {name: 2 * value for name, value in one.items()})
+
+  def test_groups_by_code_and_settings(self):
+    custom = {"UseCustomSR": b"1", "CustomSR": b"15"}
+    result = compare([self._drive(1), self._drive(2, params=custom), self._drive(3), self._drive(4, "def")])
+    self.assertEqual([(v["commit"], v["settings"], [d["id"] for d in v["drives"]]) for v in result["versions"]],
+                     [("def", [], ["4"]), ("abc", [], ["3", "1"]), ("abc", ["steer ratio 15"], ["2"])])
+
+
 class TestSummarizer(OpenpilotTestCase):
   def setUp(self):
     super().setUp()
@@ -185,13 +280,14 @@ class TestFiles(OpenpilotTestCase):
     (self.root / "boot").mkdir()
 
   def _summarize(self):
-    worker.summarize_drive(cache.DriveCache(DRIVE, find_drives()[DRIVE]))
+    with patch.object(sys, "argv", ["worker", "summarize", DRIVE]), patch.object(os, "nice"):
+      worker.main()
     return cache.DriveCache(DRIVE, find_drives()[DRIVE])
 
-  def _get(self, path):
+  def _get(self, path, page="drives"):
     app = Flask(__name__)
     app.register_blueprint(web.drive_logs)
-    response = app.test_client().get(f"/drives/api/drives{path}")
+    response = app.test_client().get(f"/drives/api/{page}{path}")
     return response.status_code, json.loads(response.data) if response.is_json else None
 
   def test_truncated_log_keeps_whole_events(self):
@@ -239,3 +335,20 @@ class TestFiles(OpenpilotTestCase):
     self.assertEqual(self._get(f"/{DRIVE}")[1]["disengagements"][0]["t"], 60)
     self.assertEqual(self._get("/..")[0], 404)
     self.assertEqual(self._get(f"/{DRIVE}/steering/9")[0], 404)
+
+  def test_tuning_outlives_the_drive(self):
+    write_log(self.root / f"{DRIVE}--0" / "qlog.zst", driving(5))
+    with patch.object(web.summarizer, "request", return_value=True) as request:
+      unread = self._get("", "tuning")[1]
+      self.assertEqual((unread["unread"], unread["reading"], unread["versions"]), (1, True, []))
+      request.assert_called_once_with([DRIVE], read_ahead=True)
+
+      self._summarize()
+      [version] = self._get("", "tuning")[1]["versions"]
+      self.assertEqual((version["commit"], version["car"], version["drives"][0]["stored"]), ("abc", "KIA_EV9", True))
+
+      for path in self.root.glob(f"{DRIVE}--*"):
+        shutil.rmtree(path)
+      cache.prune([])
+      after = self._get("", "tuning")[1]
+      self.assertEqual((after["unread"], after["versions"][0]["drives"][0]["stored"]), (0, False))

@@ -10,8 +10,10 @@ from openpilot.common.hardware import PC
 from openpilot.common.hardware.hw import Paths
 
 CACHE_DIR = Path(Paths.comma_home()) / "drive_logs" if PC else Path("/data/cloudypilot/drive_logs")
-# Bump when parser.summarize changes what it returns
-CACHE_VERSION = 1
+# Bump when a segment summary changes
+CACHE_VERSION = 2
+# Bump only when compare() can't use older records anymore, since they outlive the logs they came from
+TUNING_VERSION = 1
 
 
 def log_key(log_path: Path | None) -> str:
@@ -41,10 +43,14 @@ class DriveCache:
     self.entries[segment] = {"key": self.keys[segment], "summary": summary}
 
   def save(self) -> None:
-    self.path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = self.path.with_suffix(f".{os.getpid()}.tmp")
-    tmp.write_text(json.dumps({"version": CACHE_VERSION, "segments": self.entries}))
-    tmp.replace(self.path)
+    _write_json(self.path, {"version": CACHE_VERSION, "segments": self.entries})
+
+
+def _write_json(path: Path, data: dict[str, Any]) -> None:
+  path.parent.mkdir(parents=True, exist_ok=True)
+  tmp = path.with_suffix(f".{os.getpid()}.tmp")
+  tmp.write_text(json.dumps(data))
+  tmp.replace(path)
 
 
 def _load(path: Path) -> dict[int, dict[str, Any]]:
@@ -67,3 +73,24 @@ def prune(drives: Iterable[str], directory: Path | None = None) -> None:
   for path in (directory or CACHE_DIR).glob("*.json"):
     if path.stem not in keep:
       path.unlink(missing_ok=True)
+
+
+def _tuning_dir(directory: Path | None) -> Path:
+  return (directory or CACHE_DIR) / "tuning"
+
+
+def save_tuning(drive: str, record: dict[str, Any], directory: Path | None = None) -> None:
+  """Kept after the drive itself is deleted, so tuning can be compared over months."""
+  _write_json(_tuning_dir(directory) / f"{drive}.json", {"version": TUNING_VERSION, **record})
+
+
+def load_tuning(directory: Path | None = None) -> dict[str, dict[str, Any]]:
+  records = {}
+  for path in _tuning_dir(directory).glob("*.json"):
+    try:
+      record = json.loads(path.read_text())
+      if record["version"] == TUNING_VERSION:
+        records[path.stem] = record
+    except (OSError, ValueError, KeyError):
+      continue
+  return records

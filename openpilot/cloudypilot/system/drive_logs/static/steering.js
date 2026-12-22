@@ -1,4 +1,4 @@
-import { api, clock, h, s } from "./util.js";
+import { api, clock, h, niceTicks, s } from "./util.js";
 
 const WINDOWS = [10, 20, 60];
 const PLOT_LEFT = 44;
@@ -32,15 +32,6 @@ function panels(data, metric) {
       ? [{ title: "Assist torque gain", unit: "", digits: 2, range: [0, 1], height: 90, series: [{ key: "output", color: "single" }] }] : []),
     { title: "Speed", unit: ` ${speedUnit}`, digits: 0, minRange: 10, floor: 0, scale: metric ? KPH : MPH, height: 90, series: [{ key: "speed", color: "single" }] },
   ];
-}
-
-function niceTicks(low, high, count) {
-  const raw = (high - low) / count;
-  const magnitude = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 5, 10].map((m) => m * magnitude).find((candidate) => candidate >= raw);
-  const ticks = [];
-  for (let i = Math.ceil(low / step); i * step <= high + 1e-9; i++) ticks.push(i * step);
-  return { ticks, digits: Math.max(0, -Math.floor(Math.log10(step) + 1e-9)) };
 }
 
 function firstAtOrAfter(values, target) {

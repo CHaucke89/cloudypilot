@@ -1,13 +1,16 @@
 import { Timeline } from "./timeline.js";
 import { SteeringView } from "./steering.js";
+import { TuningView } from "./tuning.js";
 import { api, clock, describe, h, plural } from "./util.js";
 
 const POLL_MS = 1500;
+const TUNING_POLL_MS = 5000;
+const TUNING_PAGE = "tuning";
 const app = document.getElementById("app");
 let poll = 0;
 
-function pollLater(load) {
-  poll = setTimeout(load, POLL_MS);
+function pollLater(load, delay = POLL_MS) {
+  poll = setTimeout(load, delay);
 }
 
 function startedAt(epoch) {
@@ -29,7 +32,8 @@ async function showDrives() {
   const isCurrent = pageGuard();
   const notice = h("p", { class: "muted notice", role: "status" }, "Loading drives…");
   const list = h("ul", { class: "rows", hidden: true });
-  app.replaceChildren(h("a", { class: "nav muted", href: "/" }, "‹ Remote UI"), h("h1", {}, "Drives"), notice, list);
+  app.replaceChildren(h("a", { class: "nav muted", href: "/" }, "‹ Remote UI"), h("h1", {}, "Drives"),
+    h("a", { class: "nav", href: `#${TUNING_PAGE}` }, "Compare steering tuning ›"), notice, list);
 
   const load = async () => {
     let result;
@@ -146,6 +150,34 @@ async function showDrive(id) {
   await load();
 }
 
+async function showTuning() {
+  const isCurrent = pageGuard();
+  const notice = h("p", { class: "muted notice", role: "status" }, "Loading drives…");
+  const view = new TuningView();
+  app.replaceChildren(h("a", { class: "nav muted", href: "#" }, "‹ Drives"), h("h1", {}, "Steering tuning"), notice, view.element);
+
+  const load = async () => {
+    let result;
+    try {
+      result = await api("api/tuning");
+    } catch (error) {
+      if (isCurrent()) {
+        notice.textContent = error.message;
+        pollLater(load, TUNING_POLL_MS);
+      }
+      return;
+    }
+    if (!isCurrent()) return;
+    view.update(result);
+    notice.textContent = result.unread && !result.parked ? `The car is on. ${plural(result.unread, "more drive")} will be read once it's parked.`
+      : result.reading ? `Reading older drives, ${result.unread} to go…`
+      : result.unread ? `${plural(result.unread, "drive")} couldn't be read. Reload the page to try again.`
+      : result.versions.length || result.learned.length ? "" : "No drives with steering are stored on this device yet.";
+    if (result.reading) pollLater(load, TUNING_POLL_MS);
+  };
+  await load();
+}
+
 let page = 0;
 
 function pageGuard() {
@@ -157,7 +189,8 @@ function route() {
   clearTimeout(poll);
   const id = decodeURIComponent(location.hash.slice(1));
   window.scrollTo(0, 0);
-  if (id) showDrive(id);
+  if (id === TUNING_PAGE) showTuning();
+  else if (id) showDrive(id);
   else showDrives();
 }
 
