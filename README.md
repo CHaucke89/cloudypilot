@@ -108,6 +108,9 @@ You can see how many remote clients are connected by enabling the Remote UI togg
 With Remote UI on, open `http://<device-ip>:8081/drives` (or tap **Drives** on the Remote UI page) to look through the drives stored on the device. Each drive shows a timeline of when cloudypilot was engaged, with every disengagement, alert and logged error.
 Tap one to chart requested against actual steering around that moment, along with measured lateral acceleration, driver torque and speed.
 
+**Compare steering tuning** groups your drives by commit and steering settings, and compares how closely the car followed the requested steering and how often you overrode it, at similar speeds and on similar roads. It also charts the steer ratio, angle offset, tire stiffness and steering delay learned on each drive.
+These numbers are kept after the drives themselves are deleted.
+
 Logs are only read while the car is parked. Steering charts use the full 100 Hz log, and fall back to the reduced 10 Hz log if the full one is gone.
 
 ## Use Remote UI as a Web App (PWA)

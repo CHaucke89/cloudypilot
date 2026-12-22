@@ -44,7 +44,7 @@ def read_events(path: Path) -> Iterator[Any]:
     return
 
 
-def _which(event) -> str | None:
+def event_type(event) -> str | None:
   try:
     return event.which()
   except capnp.KjException:
@@ -119,7 +119,7 @@ def summarize(events: Iterable[Any]) -> Summary:
   errors: dict[str, dict[str, Any]] = {}
 
   for event in events:
-    which = _which(event)
+    which = event_type(event)
     if which is None or which == "sentinel":
       continue
     if drive_start is None:
@@ -228,7 +228,7 @@ def steering(events: Iterable[Any]) -> dict[str, Any]:
   angle_control = False
 
   for event in events:
-    which = _which(event)
+    which = event_type(event)
     if drive_start is None or which == "initData":
       drive_start = event.logMonoTime
     if which == "carControl":

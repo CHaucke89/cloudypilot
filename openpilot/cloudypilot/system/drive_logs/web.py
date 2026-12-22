@@ -5,9 +5,10 @@ from typing import Any
 
 from flask import Blueprint, Response, abort, jsonify
 
-from openpilot.cloudypilot.system.drive_logs.cache import DriveCache
+from openpilot.cloudypilot.system.drive_logs.cache import DriveCache, load_tuning
 from openpilot.cloudypilot.system.drive_logs.drives import Segments, approximate_start, find_drives, find_log
 from openpilot.cloudypilot.system.drive_logs.parser import combine
+from openpilot.cloudypilot.system.drive_logs.tuning import compare
 from openpilot.cloudypilot.system.drive_logs.worker import is_parked
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
@@ -81,6 +82,29 @@ def list_drives():
   unread = [d["id"] for d in drives[:RECENT_DRIVES] if d["counts"] is None]
   reading = bool(unread) and parked and summarizer.request(unread, read_ahead=True)
   return jsonify({"drives": drives, "parked": parked, "reading": reading})
+
+
+@drive_logs.route("/api/tuning")
+def get_tuning():
+  records = load_tuning()
+  stored = find_drives()
+  unread = []
+  for drive in sorted(stored, reverse=True):
+    try:
+      if drive not in records or DriveCache(drive, stored[drive]).missing:
+        unread.append(drive)
+    except OSError:
+      continue  # deleted while listing
+
+  parked = is_parked()
+  reading = bool(unread) and parked and summarizer.request(unread, read_ahead=True)
+  return jsonify({
+    **compare({**record, "id": drive, "stored": drive in stored} for drive, record in records.items()),
+    "metric": Params().get_bool("IsMetric"),
+    "parked": parked,
+    "reading": reading,
+    "unread": len(unread),
+  })
 
 
 @drive_logs.route("/api/drives/<drive>")
