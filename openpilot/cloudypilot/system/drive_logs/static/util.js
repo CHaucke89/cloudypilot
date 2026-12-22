@@ -22,7 +22,8 @@ export async function api(path) {
   }
   if (response.ok) return response.json();
   const body = await response.json().catch(() => null);
-  throw new Error(body?.error ?? (response.status === 404 ? "This drive is no longer on the device." : "The device couldn't answer."));
+  const message = body?.error ?? (response.status === 404 ? "This drive is no longer on the device." : "The device couldn't answer.");
+  throw Object.assign(new Error(message), { status: response.status });
 }
 
 export const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;

@@ -251,7 +251,7 @@ export class SteeringView {
     if (isLast) {
       const [from, to] = this.range;
       const step = this.span / 5;
-      for (let tick = Math.ceil(from / step) * step; tick <= to; tick += step) {
+      for (let tick = Math.max(0, Math.ceil(from / step)) * step; tick <= to; tick += step) {
         const x = this.x(tick);
         times.push(s("text", { x: Math.max(PLOT_LEFT + 10, Math.min(right - 14, x)), y: panel.height - 4, "text-anchor": "middle" }, clock(tick)));
       }

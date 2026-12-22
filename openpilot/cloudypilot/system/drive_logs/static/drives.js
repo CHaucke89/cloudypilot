@@ -120,7 +120,10 @@ async function showDrive(id) {
     try {
       drive = await api(`api/drives/${id}`);
     } catch (error) {
-      if (isCurrent()) notice.textContent = error.message;
+      if (isCurrent()) {
+        notice.textContent = error.message;
+        if (error.status !== 404) pollLater(load);
+      }
       return;
     }
     if (!isCurrent()) return;
