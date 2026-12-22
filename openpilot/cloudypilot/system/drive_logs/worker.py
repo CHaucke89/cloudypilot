@@ -7,9 +7,10 @@ import sys
 import time
 from pathlib import Path
 
-from openpilot.cloudypilot.system.drive_logs.cache import DriveCache, prune
-from openpilot.cloudypilot.system.drive_logs.drives import find_drives
-from openpilot.cloudypilot.system.drive_logs.parser import read_events, steering, summarize
+from openpilot.cloudypilot.system.drive_logs.cache import DriveCache, prune, read_tuning, save_tuning
+from openpilot.cloudypilot.system.drive_logs.drives import Segments, approximate_start, find_drives
+from openpilot.cloudypilot.system.drive_logs.parser import combine, read_events, steering, summarize
+from openpilot.cloudypilot.system.drive_logs.tuning import combine_tuning, measure
 from openpilot.common.hardware import PC
 from openpilot.common.params import Params
 
@@ -28,17 +29,26 @@ def summarize_drive(cache: DriveCache) -> None:
         return
       log_path = cache.logs[segment]
       try:
-        summary = summarize(read_events(log_path) if log_path else [])
-        summary["failed"] = log_path is None
+        events = list(read_events(log_path)) if log_path else []
+        summary = {**summarize(events), "tuning": measure(events), "failed": log_path is None}
       except Exception as e:
         print(f"drive_logs: can't read {log_path}: {e!r}", file=sys.stderr)
-        summary = {**summarize([]), "failed": True}
+        summary = {**summarize([]), "tuning": None, "failed": True}
       cache.add(segment, summary)
       if time.monotonic() - last_save > SAVE_INTERVAL_S:
         cache.save()
         last_save = time.monotonic()
   finally:
     cache.save()
+
+
+def summarize_tuning(drive: str, segments: Segments, cache: DriveCache) -> None:
+  # Drives are deleted a segment at a time, and the record should keep covering the whole drive
+  if (record := read_tuning(drive)) and record.get("segments", 0) > len(segments):
+    return
+  summaries = cache.summaries()
+  start = combine(summaries)["epoch"] or approximate_start(segments)
+  save_tuning(drive, {"start": start, "segments": len(segments), **combine_tuning(s["tuning"] for s in summaries)})
 
 
 def main() -> None:
@@ -57,7 +67,10 @@ def main() -> None:
   prune(drives)
   for drive in args.drives:
     if drive in drives:
-      summarize_drive(DriveCache(drive, drives[drive]))
+      cache = DriveCache(drive, drives[drive])
+      summarize_drive(cache)
+      if not cache.missing:
+        summarize_tuning(drive, drives[drive], cache)
 
 
 if __name__ == "__main__":
