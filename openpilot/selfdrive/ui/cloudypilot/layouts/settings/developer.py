@@ -20,7 +20,7 @@ class DeveloperLayoutCP(DeveloperLayoutSP):
 
     self.konik_toggle = toggle_item_sp(tr("Use Konik API"), tr("Use Konik's API rather than comma's. Requires reboot."), param="KonikApi",
                                        callback=self._on_konik_toggled)
-    self.remote_stream = toggle_item_sp(tr("Remote UI"), tr("Enable remote UI streaming on port 8081."), param="EnableRemoteUI")
+    self.remote_stream = toggle_item_sp(tr("Remote UI"), tr("Enable remote UI streaming and the drive log viewer on port 8081."), param="EnableRemoteUI")
 
     self.items.insert(self.items.index(self.error_log_btn), self.konik_toggle)
     self.items.append(self.remote_stream)

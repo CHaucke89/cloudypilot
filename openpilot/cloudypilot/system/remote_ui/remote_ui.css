@@ -174,9 +174,18 @@ body {
   pointer-events: none;
 }
 
+#drives-link {
+  bottom: calc(var(--safe-bottom) + 102px);
+  text-decoration: none;
+}
+
+#res-toggle {
+  bottom: calc(var(--safe-bottom) + 56px);
+}
+
+#drives-link,
 #res-toggle {
   position: absolute;
-  bottom: calc(var(--safe-bottom) + 56px);
   right: calc(var(--safe-right) + 10px);
   border: none;
   border-radius: 8px;

@@ -103,6 +103,13 @@ Make sure you're connected to the same Wifi network as the device and head to `h
 
 You can see how many remote clients are connected by enabling the Remote UI toggle in the Personalize panel to add an icon to the sidebar with total connected clients.
 
+## Drive Log Viewer
+
+With Remote UI on, open `http://<device-ip>:8081/drives` (or tap **Drives** on the Remote UI page) to look through the drives stored on the device. Each drive shows a timeline of when cloudypilot was engaged, with every disengagement, alert and logged error.
+Tap one to chart requested against actual steering around that moment, along with driver torque and speed.
+
+Logs are only read while the car is parked. Steering charts use the full 100 Hz log, and fall back to the reduced 10 Hz log if the full one is gone.
+
 ## Use Remote UI as a Web App (PWA)
 
 The remote UI page includes PWA metadata and can be installed to a home screen or desktop for a more app-like, fullscreen experience.
