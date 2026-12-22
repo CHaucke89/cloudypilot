@@ -16,10 +16,12 @@ ensure_deps()
 from flask import Flask, render_template_string, request, jsonify, Response, send_from_directory
 from flask_sock import Sock
 from werkzeug.serving import make_server
+from openpilot.cloudypilot.system.drive_logs.web import drive_logs
 from openpilot.cloudypilot.system.remote_ui.client_state import ClientStateWriter
 from openpilot.cloudypilot.system.remote_ui.protocol import FORMAT_JPEG, HEADER_FMT, METADATA_SIZE, SHM_NAME, SHM_SIZE, TOUCH_SOCKET_PATH
 
 app = Flask(__name__)
+app.register_blueprint(drive_logs)
 sock = Sock(app)
 
 FRAME_MSG_TYPE = 1
@@ -277,6 +279,7 @@ HTML_PAGE = """
       FPS: 0 | Frames: 0 | Latency: 0ms
     </div>
     <div id="debug"></div>
+    <a id="drives-link" href="/drives/">Drives</a>
     <button id="res-toggle" type="button" title="Stream resolution">Res: Auto</button>
   </div>
 
