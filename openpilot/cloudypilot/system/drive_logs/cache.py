@@ -1,0 +1,69 @@
+import json
+import os
+from collections.abc import Iterable
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+from openpilot.cloudypilot.system.drive_logs.drives import Segments, find_log
+from openpilot.common.hardware import PC
+from openpilot.common.hardware.hw import Paths
+
+CACHE_DIR = Path(Paths.comma_home()) / "drive_logs" if PC else Path("/data/cloudypilot/drive_logs")
+# Bump when parser.summarize changes what it returns
+CACHE_VERSION = 1
+
+
+def log_key(log_path: Path | None) -> str:
+  if log_path is None:
+    return "missing"
+  stat = log_path.stat()
+  return f"{log_path.name}:{stat.st_size}:{stat.st_mtime_ns}"
+
+
+class DriveCache:
+  """Segment summaries of one drive, dropped when their log file changes."""
+
+  def __init__(self, drive: str, segments: Segments, directory: Path | None = None):
+    self.path = (directory or CACHE_DIR) / f"{drive}.json"
+    self.logs = {n: find_log(path, "qlog") or find_log(path, "rlog") for n, path in segments.items()}
+    self.keys = {n: log_key(path) for n, path in self.logs.items()}
+    self.entries = {n: entry for n, entry in _load(self.path).items() if self.keys.get(n) == entry["key"]}
+
+  @property
+  def missing(self) -> list[int]:
+    return [n for n in self.logs if n not in self.entries]
+
+  def summaries(self) -> list[dict[str, Any]]:
+    return [self.entries[n]["summary"] for n in sorted(self.entries)]
+
+  def add(self, segment: int, summary: dict[str, Any]) -> None:
+    self.entries[segment] = {"key": self.keys[segment], "summary": summary}
+
+  def save(self) -> None:
+    self.path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = self.path.with_suffix(f".{os.getpid()}.tmp")
+    tmp.write_text(json.dumps({"version": CACHE_VERSION, "segments": self.entries}))
+    tmp.replace(self.path)
+
+
+def _load(path: Path) -> dict[int, dict[str, Any]]:
+  try:
+    return _load_version(path, path.stat().st_mtime_ns)
+  except (OSError, ValueError, KeyError):
+    return {}
+
+
+@lru_cache(maxsize=64)
+def _load_version(path: Path, mtime_ns: int) -> dict[int, dict[str, Any]]:
+  data = json.loads(path.read_text())
+  if data["version"] != CACHE_VERSION:
+    return {}
+  return {int(n): entry for n, entry in data["segments"].items()}
+
+
+def prune(drives: Iterable[str], directory: Path | None = None) -> None:
+  keep = set(drives)
+  for path in (directory or CACHE_DIR).glob("*.json"):
+    if path.stem not in keep:
+      path.unlink(missing_ok=True)
