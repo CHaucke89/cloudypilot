@@ -5,9 +5,9 @@ from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
-import capnp
 import numpy as np
 import zstandard as zstd
+from capnp.lib.capnp import KjException
 
 from openpilot.cereal import log
 from openpilot.common.transformations.orientation import rot_from_euler
@@ -25,6 +25,7 @@ ALERT_MERGE_S = 1.0
 MAX_ERRORS_PER_SEGMENT = 100
 MAX_MESSAGE_CHARS = 400
 MAX_TRACEBACK_CHARS = 4000
+HIDDEN_ERROR_SOURCES = ("athenad.py:",)
 
 Summary = dict[str, Any]
 
@@ -40,14 +41,14 @@ def read_events(path: Path) -> Iterator[Any]:
   # A log cut off by power loss ends in a partial event
   try:
     yield from log.Event.read_multiple_bytes(data)
-  except capnp.KjException:
+  except KjException:
     return
 
 
 def event_type(event) -> str | None:
   try:
     return event.which()
-  except capnp.KjException:
+  except KjException:
     return None  # written by a newer schema
 
 
@@ -198,7 +199,7 @@ def combine(summaries: Iterable[Summary]) -> Summary:
   for summary in summaries:
     modes += [(t, mode) for t, mode in summary["modes"]]
     disables += summary["disables"]
-    errors += summary["errors"]
+    errors += [e for e in summary["errors"] if not e["source"].startswith(HIDDEN_ERROR_SOURCES)]
     epoch = summary["epoch"] or epoch
     car = summary["car"] or car
     for alert in summary["alerts"]:
