@@ -7,7 +7,7 @@ from openpilot.common.basedir import BASEDIR
 from openpilot.common.git import get_branch, get_short_branch
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.ui.cloudypilot.widgets.card import (BUTTON_FONT_SIZE, BUTTON_HEIGHT, BUTTON_SPACING, CARD_COLOR, CARD_PADDING, ROW_SPACING,
-                                                              GreenButton, RedButton, YellowButton, render_divider, render_row)
+                                                              RedButton, YellowButton, render_divider, render_row)
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.widgets import Widget
@@ -42,9 +42,9 @@ class SoftwareWidget(Widget):
     self._checking = False
     self._check_result: UpdateCheck | None = None
     self._select_button = Button(lambda: tr("Select"), lambda: self._open_software_callback() if self._open_software_callback else None,
-                                 font_size=BUTTON_FONT_SIZE, button_style=ButtonStyle.PRIMARY)
-    self._check_button = GreenButton(lambda: tr("Checking...") if self._checking else tr("Check"),
-                                     self._start_check, font_size=BUTTON_FONT_SIZE, button_style=ButtonStyle.NORMAL)
+                                 font_size=BUTTON_FONT_SIZE, button_style=ButtonStyle.NORMAL)
+    self._check_button = Button(lambda: tr("Checking...") if self._checking else tr("Check"),
+                                self._start_check, font_size=BUTTON_FONT_SIZE, button_style=ButtonStyle.NORMAL)
     self._hard_button = RedButton(lambda: tr("Updating...") if self._updating else tr("Hard Update"),
                                      lambda: self._start_update(HARD_UPDATE_COMMANDS), font_size=BUTTON_FONT_SIZE, button_style=ButtonStyle.NORMAL)
     self._soft_button = YellowButton(lambda: tr("Updating...") if self._updating else tr("Soft Update"),

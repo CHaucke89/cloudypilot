@@ -4,6 +4,7 @@ from typing import NamedTuple
 from openpilot.selfdrive.ui.cloudypilot.widgets.card import CARD_COLOR, CARD_PADDING, ROW_SPACING, TEXT_SPACING, VALUE_COLOR, VALUE_FONT_SIZE, \
   render_divider
 from openpilot.selfdrive.ui.ui_state import ui_state
+from openpilot.system.ui.cloudypilot.lib import nord
 from openpilot.system.ui.lib.application import gui_app, TextAlignment
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.widgets import Widget
@@ -101,7 +102,7 @@ class QuickTogglesWidget(Widget):
 
       label = qt.label() if available else f"{qt.label()} ({tr('Unavailable')})"
       gui_label(rl.Rectangle(x, y, w - style.TOGGLE_WIDTH - ROW_SPACING, ROW_HEIGHT), label, LABEL_FONT_SIZE,
-                rl.WHITE if available else VALUE_COLOR)
+                nord.TEXT if available else nord.TEXT_DISABLED)
       toggle.render(rl.Rectangle(x + w - style.TOGGLE_WIDTH, y + (ROW_HEIGHT - style.TOGGLE_BG_HEIGHT + style.ITEM_PADDING) / 2,
                                  style.TOGGLE_WIDTH, style.TOGGLE_HEIGHT))
       y += ROW_HEIGHT

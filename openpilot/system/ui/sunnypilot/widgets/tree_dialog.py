@@ -210,7 +210,7 @@ class TreeOptionDialog(MultiOptionDialog):
 
   def _render(self, rect):
     dialog_content_rect = rl.Rectangle(rect.x + 50, rect.y + 50, rect.width - 100, rect.height - 100)
-    rl.draw_rectangle_rounded(dialog_content_rect, 0.02, 20, rl.BLACK)
+    rl.draw_rectangle_rounded(dialog_content_rect, 0.02, 20, style.TREE_DIALOG_BG)
 
     # Title on the left
     title_rect = rl.Rectangle(dialog_content_rect.x + 50, dialog_content_rect.y + 50, dialog_content_rect.width * 0.5, 70)

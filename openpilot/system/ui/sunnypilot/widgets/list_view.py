@@ -156,7 +156,7 @@ class MultipleButtonActionSP(MultipleButtonAction):
     rl.draw_rectangle_rounded(track_rect, 0.2, 20, bg_color)
 
     # border
-    border_color = style.MBC_BG_CHECKED_ENABLED if self.enabled else style.MBC_DISABLED
+    border_color = style.MBC_BORDER if self.enabled else style.MBC_DISABLED
     rl.draw_rectangle_rounded_lines_ex(track_rect, 0.2, 20, 2, border_color)
 
     # highlight with animation

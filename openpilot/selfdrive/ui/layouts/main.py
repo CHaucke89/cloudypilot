@@ -20,6 +20,8 @@ if gui_app.cloudypilot_ui():
   from openpilot.selfdrive.ui.cloudypilot.layouts.sidebar import SIDEBAR_WIDTH
   from openpilot.selfdrive.ui.cloudypilot.layouts.settings.settings import SettingsLayoutCP as SettingsLayout
   from openpilot.selfdrive.ui.cloudypilot.layouts.home import HomeLayoutCP as HomeLayout
+  from openpilot.selfdrive.ui.cloudypilot.theme import apply_theme
+  apply_theme()
 
 # Re-import PanelType after sunnypilot conditionals to pick up any modifications
 from openpilot.selfdrive.ui.layouts.settings.settings import PanelType

@@ -187,17 +187,17 @@ class ModelsLayout(Widget):
     segments = []
     for source, label in (("qcom", tr("small")), ("chestnut", tr("big"))):
       if segments:
-        segments.append(("|", rl.GRAY, None, None))
+        segments.append(("|", style.ITEM_DESC_TEXT_COLOR, None, None))
       bundle = get_selected_bundle(ui_state.params, source)
       name = bundle.internalName if bundle else default_model_name(source)
-      color = ON_COLOR if (source == carry_source and name == carry_internal) else rl.LIGHTGRAY
+      color = ON_COLOR if (source == carry_source and name == carry_internal) else style.ITEM_TEXT_VALUE_COLOR
       name = "● " + name
       if source == "chestnut":
         if big_state == 'failed':
           color = rl.RED
         elif big_state == 'loading':
           color = rl.GOLD
-      segments.append((label, rl.GRAY, None, None))
+      segments.append((label, style.ITEM_DESC_TEXT_COLOR, None, None))
       segments.append((name, color, None, None))
     return segments
 
@@ -261,7 +261,7 @@ class ModelsLayout(Widget):
     if statuses <= {ds.downloaded, ds.cached}:
       return {"name": name, "text_color": ON_COLOR, "icon": "icons/checkmark.png"}
     # circled_slash is authored grey; tinting it again only darkens it
-    return {"name": name, "text_color": rl.GRAY, "icon": "icons/circled_slash.png", "icon_color": rl.WHITE}
+    return {"name": name, "text_color": style.ITEM_DESC_TEXT_COLOR, "icon": "icons/circled_slash.png", "icon_color": rl.WHITE}
 
   def _on_model_selected(self, result):
     if result != DialogResult.CONFIRM or self.model_dialog is None:
