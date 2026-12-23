@@ -60,7 +60,11 @@ def main() -> None:
 
   os.nice(19)
   if args.command == "steering":
-    json.dump(steering(read_events(args.log)), sys.stdout)
+    data = json.dumps(steering(read_events(args.log)))
+    dump = Path("/data/steering_dumps") / f"{args.log.parent.name}.json"
+    dump.parent.mkdir(parents=True, exist_ok=True)
+    dump.write_text(data)
+    sys.stdout.write(data)
     return
 
   drives = find_drives()
