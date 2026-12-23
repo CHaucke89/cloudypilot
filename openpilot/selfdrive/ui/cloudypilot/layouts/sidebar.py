@@ -4,6 +4,7 @@ import time
 from collections.abc import Callable
 from openpilot.cereal import log
 from openpilot.selfdrive.ui.ui_state import ui_state
+from openpilot.system.ui.cloudypilot.lib import nord
 from openpilot.system.ui.lib.application import gui_app, FontWeight, MouseEvent, MousePos, FONT_SCALE
 from openpilot.system.ui.lib.multilang import tr, tr_noop
 from openpilot.system.ui.lib.text_measure import measure_text_cached
@@ -16,6 +17,11 @@ METRIC_HEIGHT = 126
 METRIC_WIDTH = 240
 METRIC_MARGIN = 30
 FONT_SIZE = 35
+LABEL_FONT_SIZE = 28
+STATUS_BAR_WIDTH = 8
+TILE_ROUNDNESS = 0.2
+TILE_PADDING = 28
+SETTINGS_ICON_SIZE = 66
 
 MAX_TILES = 4
 STORAGE_WARNING_PERCENT = 10  # deleter keeps this much free, so lower means it can't keep up
@@ -48,22 +54,19 @@ def wifi_ip_address() -> str:
 
 
 class Colors:
-  WHITE = rl.WHITE
-  WHITE_DIM = rl.Color(255, 255, 255, 85)
-  GRAY = rl.Color(84, 84, 84, 255)
+  GOOD = nord.NORD4
+  WARNING = nord.NORD13
+  DANGER = nord.NORD11
+  PROGRESS = nord.NORD8
+  DISABLED = nord.NORD3
 
-  # Status colors
-  GOOD = rl.WHITE
-  WARNING = rl.Color(218, 202, 37, 255)
-  DANGER = rl.Color(201, 34, 49, 255)
-  PROGRESS = rl.Color(0, 134, 233, 255)
-  DISABLED = rl.Color(128, 128, 128, 255)
-  LIFTED_BG = rl.Color(45, 45, 45, 255)
-
-  # UI elements
-  METRIC_BORDER = rl.Color(255, 255, 255, 85)
-  BUTTON_NORMAL = rl.WHITE
-  BUTTON_PRESSED = rl.Color(255, 255, 255, 166)
+  TILE = nord.SURFACE
+  TILE_LIFTED = nord.CONTROL_PRESSED
+  LABEL = nord.TEXT_MUTED
+  TEXT = nord.TEXT
+  ICON = nord.NORD4
+  ICON_PRESSED = nord.TEXT_MUTED
+  LOGO = nord.NORD3
 
 
 NETWORK_TYPES = {
@@ -120,7 +123,7 @@ class SidebarCP(Widget, SidebarSP):
 
     self._home_img = gui_app.texture("images/button_home.png", HOME_BTN.width, HOME_BTN.height)
     self._flag_img = gui_app.texture("images/button_flag.png", HOME_BTN.width, HOME_BTN.height)
-    self._settings_img = gui_app.texture("images/button_settings.png", SETTINGS_BTN.width, SETTINGS_BTN.height)
+    self._settings_img = gui_app.texture("icons/settings.png", SETTINGS_ICON_SIZE, SETTINGS_ICON_SIZE)
     self._mic_img = gui_app.texture("icons/microphone.png", 30, 30)
     self._mic_indicator_rect = rl.Rectangle(0, 0, 0, 0)
     self._font_regular = gui_app.font(FontWeight.NORMAL)
@@ -139,7 +142,7 @@ class SidebarCP(Widget, SidebarSP):
 
   def _render(self, rect: rl.Rectangle):
     # Background
-    rl.draw_rectangle_rec(rect, rl.BLACK)
+    rl.draw_rectangle_rec(rect, nord.BACKGROUND)
 
     self._draw_buttons(rect)
     self._draw_network_indicator(rect)
@@ -407,8 +410,11 @@ class SidebarCP(Widget, SidebarSP):
 
     # Settings button
     settings_down = mouse_down and rl.check_collision_point_rec(mouse_pos, SETTINGS_BTN)
-    tint = Colors.BUTTON_PRESSED if settings_down else Colors.BUTTON_NORMAL
-    rl.draw_texture_ex(self._settings_img, rl.Vector2(SETTINGS_BTN.x, SETTINGS_BTN.y), 0.0, 1.0, tint)
+    settings_bg = rl.Rectangle(rect.x + METRIC_MARGIN, SETTINGS_BTN.y, METRIC_WIDTH, SETTINGS_BTN.height)
+    rl.draw_rectangle_rounded(settings_bg, TILE_ROUNDNESS, 10, Colors.TILE_LIFTED if settings_down else Colors.TILE)
+    icon_pos = rl.Vector2(settings_bg.x + (settings_bg.width - self._settings_img.width) / 2,
+                          settings_bg.y + (settings_bg.height - self._settings_img.height) / 2)
+    rl.draw_texture_ex(self._settings_img, icon_pos, 0.0, 1.0, Colors.ICON)
 
     # Home/Flag button
     flag_pressed = mouse_down and rl.check_collision_point_rec(mouse_pos, HOME_BTN)
@@ -419,7 +425,12 @@ class SidebarCP(Widget, SidebarSP):
     if gui_app.sunnypilot_ui():
       button_img, button_pos, icon_opacity = SidebarSP._get_home_icon(self, button_img)
 
-    tint = Colors.BUTTON_PRESSED if (ui_state.started and flag_pressed) else Colors.BUTTON_NORMAL
+    if button_img is self._home_img:
+      tint = Colors.LOGO
+    elif button_img is self._flag_img:
+      tint = Colors.ICON_PRESSED if flag_pressed else Colors.ICON
+    else:
+      tint = rl.WHITE
     if icon_opacity < 1.0:
       tint = rl.Color(tint.r, tint.g, tint.b, int(255 * icon_opacity))
     rl.draw_texture_ex(button_img, button_pos, 0.0, 1.0, tint)
@@ -433,7 +444,7 @@ class SidebarCP(Widget, SidebarSP):
 
       rl.draw_rectangle_rounded(self._mic_indicator_rect, 1, 10, bg_color)
       rl.draw_texture_ex(self._mic_img, rl.Vector2(self._mic_indicator_rect.x + (self._mic_indicator_rect.width - self._mic_img.width) / 2,
-                         self._mic_indicator_rect.y + (self._mic_indicator_rect.height - self._mic_img.height) / 2), 0.0, 1.0, Colors.WHITE)
+                         self._mic_indicator_rect.y + (self._mic_indicator_rect.height - self._mic_img.height) / 2), 0.0, 1.0, Colors.TEXT)
 
   def _draw_network_indicator(self, rect: rl.Rectangle):
     if not ui_state.sidebar_show_network:
@@ -446,7 +457,7 @@ class SidebarCP(Widget, SidebarSP):
     dot_spacing = 37
 
     for i in range(5):
-      color = Colors.WHITE if i < self._net_strength else Colors.GRAY
+      color = Colors.ICON if i < self._net_strength else Colors.DISABLED
       x = int(x_start + i * dot_spacing + dot_size // 2)
       y = int(y_pos + dot_size // 2)
       rl.draw_circle(x, y, dot_size // 2, color)
@@ -460,7 +471,7 @@ class SidebarCP(Widget, SidebarSP):
       text = self._net_ip
       max_width = rect.width - 58 - METRIC_MARGIN
       font_size = min(FONT_SIZE, FONT_SIZE * max_width / measure_text_cached(self._font_regular, text, FONT_SIZE).x)
-    rl.draw_text_ex(self._font_regular, text, text_pos, font_size, 0, Colors.WHITE)
+    rl.draw_text_ex(self._font_regular, text, text_pos, font_size, 0, Colors.LABEL)
 
   def _draw_metrics(self, rect: rl.Rectangle):
     if gui_app.cloudypilot_ui():
@@ -500,25 +511,17 @@ class SidebarCP(Widget, SidebarSP):
 
   def _draw_metric(self, rect: rl.Rectangle, metric: MetricData, y: float, lifted: bool = False):
     metric_rect = rl.Rectangle(rect.x + METRIC_MARGIN, y, METRIC_WIDTH, METRIC_HEIGHT)
-    if lifted:
-      rl.draw_rectangle_rounded(metric_rect, 0.3, 10, Colors.LIFTED_BG)
-    # Draw colored left edge (clipped rounded rectangle)
-    edge_rect = rl.Rectangle(metric_rect.x + 4, metric_rect.y + 4, 100, 118)
-    rl.begin_scissor_mode(int(metric_rect.x + 4), int(metric_rect.y), 18, int(metric_rect.height))
-    rl.draw_rectangle_rounded(edge_rect, 0.3, 10, metric.color)
+    rl.draw_rectangle_rounded(metric_rect, TILE_ROUNDNESS, 10, Colors.TILE_LIFTED if lifted else Colors.TILE)
+
+    # The clip squares off the bar's inner edge while its outer corners follow the tile
+    rl.begin_scissor_mode(int(metric_rect.x), int(metric_rect.y), STATUS_BAR_WIDTH, int(metric_rect.height))
+    rl.draw_rectangle_rounded(metric_rect, TILE_ROUNDNESS, 10, metric.color)
     rl.end_scissor_mode()
 
-    # Draw border
-    rl.draw_rectangle_rounded_lines_ex(metric_rect, 0.3, 10, 3 if lifted else 2, Colors.WHITE if lifted else Colors.METRIC_BORDER)
-
-    # Draw label and value
-    labels = [tr(metric.label), tr(metric.value)]
-    text_y = metric_rect.y + (metric_rect.height / 2 - len(labels) * FONT_SIZE * FONT_SCALE)
-    for text in labels:
-      text_size = measure_text_cached(self._font_bold, text, FONT_SIZE)
-      text_y += text_size.y
-      text_pos = rl.Vector2(
-        metric_rect.x + 22 + (metric_rect.width - 22 - text_size.x) / 2,
-        text_y
-      )
-      rl.draw_text_ex(self._font_bold, text, text_pos, FONT_SIZE, 0, Colors.WHITE)
+    lines = ((self._font_regular, tr(metric.label), LABEL_FONT_SIZE, Colors.LABEL), (self._font_bold, tr(metric.value), FONT_SIZE, Colors.TEXT))
+    max_width = metric_rect.width - TILE_PADDING * 2
+    text_y = metric_rect.y + (metric_rect.height - (LABEL_FONT_SIZE + FONT_SIZE) * FONT_SCALE) / 2
+    for font, text, font_size, color in lines:
+      size = min(font_size, font_size * max_width / max(measure_text_cached(font, text, font_size).x, 1))
+      rl.draw_text_ex(font, text, rl.Vector2(metric_rect.x + TILE_PADDING, text_y + (font_size - size) * FONT_SCALE / 2), size, 0, color)
+      text_y += font_size * FONT_SCALE

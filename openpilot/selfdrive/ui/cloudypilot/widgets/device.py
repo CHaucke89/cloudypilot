@@ -23,7 +23,7 @@ class DeviceWidget(Widget):
   def __init__(self):
     super().__init__()
     self._enter_offroad_button = Button(lambda: tr("Enter"), lambda: ui_state.params.put_bool("OffroadMode", True),
-                                        font_size=BUTTON_FONT_SIZE, button_style=ButtonStyle.PRIMARY)
+                                        font_size=BUTTON_FONT_SIZE, button_style=ButtonStyle.NORMAL)
     self._exit_offroad_button = Button(lambda: tr("Exit"), lambda: ui_state.params.put_bool("OffroadMode", False),
                                        font_size=BUTTON_FONT_SIZE, button_style=ButtonStyle.DANGER)
     self._soft_reboot_button = YellowButton(lambda: tr("Soft Reboot"),

@@ -36,6 +36,9 @@ MIN_PASSWORD_LENGTH = 8
 MAX_PASSWORD_LENGTH = 64
 ITEM_HEIGHT = 160
 ICON_SIZE = 50
+NAV_BTN_COLOR = rl.Color(57, 57, 57, 255)
+NAV_BTN_PRESSED_COLOR = rl.Color(74, 74, 74, 255)
+LINE_COLOR = rl.LIGHTGRAY
 
 STRENGTH_ICONS = [
   "icons/wifi_strength_low.png",
@@ -65,7 +68,7 @@ class NavButton(Widget):
     self.set_rect(rl.Rectangle(0, 0, 400, 100))
 
   def _render(self, _):
-    color = rl.Color(74, 74, 74, 255) if self.is_pressed else rl.Color(57, 57, 57, 255)
+    color = NAV_BTN_PRESSED_COLOR if self.is_pressed else NAV_BTN_COLOR
     rl.draw_rectangle_rounded(self._rect, 0.6, 10, color)
     gui_label(self.rect, self.text, font_size=60, alignment=TextAlignment.CENTER)
 
@@ -361,7 +364,7 @@ class WifiManagerUI(Widget):
       self._draw_network_item(item_rect, network)
       if i < len(self._networks) - 1:
         line_y = int(item_rect.y + item_rect.height - 1)
-        rl.draw_line(int(item_rect.x), int(line_y), int(item_rect.x + item_rect.width), line_y, rl.LIGHTGRAY)
+        rl.draw_line(int(item_rect.x), int(line_y), int(item_rect.x + item_rect.width), line_y, LINE_COLOR)
 
     rl.end_scissor_mode()
 

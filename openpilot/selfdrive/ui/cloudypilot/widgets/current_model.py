@@ -1,6 +1,7 @@
 import re
 
 import raylib_nb as rl
+from openpilot.selfdrive.ui.cloudypilot.widgets.card import CARD_COLOR, VALUE_COLOR
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.application import gui_app, FontWeight, FONT_SCALE
 from openpilot.system.ui.lib.multilang import tr
@@ -23,7 +24,7 @@ class ModelWidget(Widget):
     self._open_models_callback = callback
 
   def _render(self, rect: rl.Rectangle):
-    rl.draw_rectangle_rounded(rl.Rectangle(rect.x, rect.y, rect.width, rect.height), 0.04, 20, rl.Color(51, 51, 51, 255))
+    rl.draw_rectangle_rounded(rl.Rectangle(rect.x, rect.y, rect.width, rect.height), 0.04, 20, CARD_COLOR)
 
     x = rect.x + 56
     w = rect.width - 112
@@ -48,7 +49,7 @@ class ModelWidget(Widget):
     for line in wrapped_desc:
       text_size = measure_text_cached(desc_font, line, 40)
       line_x = rect.x + (rect.width - text_size.x) // 2
-      rl.draw_text_ex(desc_font, line, rl.Vector2(int(line_x), int(y)), 40, 0, rl.WHITE)
+      rl.draw_text_ex(desc_font, line, rl.Vector2(int(line_x), int(y)), 40, 0, VALUE_COLOR)
       y += 40 * FONT_SCALE
 
     y += spacing

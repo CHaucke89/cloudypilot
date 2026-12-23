@@ -1,12 +1,13 @@
 import raylib_nb as rl
 from collections.abc import Callable
 
+from openpilot.system.ui.cloudypilot.lib import nord
 from openpilot.system.ui.sunnypilot.widgets.list_view import ListItemSP, LineSeparatorSP
 from openpilot.system.ui.sunnypilot.widgets.option_control import LABEL_WIDTH
 from openpilot.system.ui.cloudypilot.widgets.option_control import OptionControlCP
 
 LINE_PADDING_CP = 35
-LINE_COLOR_CP = rl.DARKGRAY
+LINE_COLOR_CP = nord.DIVIDER
 
 def option_item_cp(title: str | Callable[[], str], param: str,
                    min_value: int, max_value: int, description: str | Callable[[], str] | None = None,

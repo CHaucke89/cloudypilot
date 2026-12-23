@@ -21,6 +21,10 @@ from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.widgets import Widget
 
+CARD_COLOR = rl.Color(30, 30, 30, 255)
+TITLE_COLOR = rl.Color(200, 200, 200, 255)
+UNIT_COLOR = rl.Color(160, 160, 160, 255)
+
 
 class TripsLayout(Widget):
   PARAM_KEY = "ApiCache_DriveStats"
@@ -80,11 +84,11 @@ class TripsLayout(Widget):
 
   def _render_stat_group(self, x, y, width, height, title, data, is_metric):
     # Card Background
-    rl.draw_rectangle_rounded(rl.Rectangle(x, y, width, height), 0.05, 10, rl.Color(30, 30, 30, 255))
+    rl.draw_rectangle_rounded(rl.Rectangle(x, y, width, height), 0.05, 10, CARD_COLOR)
 
     # Title
     title_font = gui_app.font(FontWeight.BOLD)
-    rl.draw_text_ex(title_font, title, rl.Vector2(x + 60, y + 30), 50 * FONT_SCALE, 0, rl.Color(200, 200, 200, 255))
+    rl.draw_text_ex(title_font, title, rl.Vector2(x + 60, y + 30), 50 * FONT_SCALE, 0, TITLE_COLOR)
 
     # Internal content area
     # Center the content block (Icon + Value + Unit) vertically
@@ -98,7 +102,6 @@ class TripsLayout(Widget):
     unit_base_size = 55
     number_size = number_base_size * FONT_SCALE
     unit_size = unit_base_size * FONT_SCALE
-    color_unit = rl.Color(160, 160, 160, 255)
 
     routes = int(data.get("routes", 0))
     distance = data.get("distance", 0)
@@ -122,7 +125,7 @@ class TripsLayout(Widget):
 
       # Unit
       unit_size_vec = measure_text_cached(unit_font, unit, unit_base_size)
-      rl.draw_text_ex(unit_font, unit, rl.Vector2(center_x - unit_size_vec.x / 1.65, content_y + 255 * FONT_SCALE), unit_size, 0, color_unit)
+      rl.draw_text_ex(unit_font, unit, rl.Vector2(center_x - unit_size_vec.x / 1.65, content_y + 255 * FONT_SCALE), unit_size, 0, UNIT_COLOR)
 
     draw_col(0, self._icon_drives, str(routes), tr("Drives"))
     draw_col(1, self._icon_distance, distance_str, dist_unit)

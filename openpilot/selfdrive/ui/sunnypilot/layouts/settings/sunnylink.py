@@ -24,6 +24,9 @@ from openpilot.common.version import sunnylink_consent_version
 if gui_app.cloudypilot_ui():
   from openpilot.system.ui.cloudypilot.widgets.list_view import LineSeparatorCP as LineSeparator
 
+GREEN = rl.Color(0, 255, 0, 255)
+ORANGE = rl.Color(255, 165, 0, 255)
+
 
 class SunnylinkHeader(Widget):
   def __init__(self):
@@ -44,7 +47,7 @@ class SunnylinkHeader(Widget):
       text=tr("For secure backup, restore, and remote configuration"),
       font_size=40,
       font_weight=FontWeight.NORMAL,
-      text_color=rl.Color(0, 255, 0, 255),  # Green
+      text_color=GREEN,
       alignment=TextAlignment.CENTER,
       alignment_vertical=TextAlignmentVertical.TOP,
       wrap_text=True,
@@ -56,7 +59,7 @@ class SunnylinkHeader(Widget):
            tr("Click the Sponsor button for more details"),
       font_size=35,
       font_weight=FontWeight.NORMAL,
-      text_color=rl.Color(255, 165, 0, 255),  # Orange
+      text_color=ORANGE,
       alignment=TextAlignment.CENTER,
       alignment_vertical=TextAlignmentVertical.TOP,
       wrap_text=True,
@@ -325,11 +328,11 @@ class SunnylinkLayout(Widget):
     if state:
       description = tr(
         "Welcome back!! We're excited to see you've enabled sunnylink again!")
-      color = rl.Color(0, 255, 0, 255)  # Green
+      color = GREEN
     else:
       description = ("😢 " + tr("Not going to lie, it's sad to see you disabled sunnylink") +
                      tr(", but we'll be here when you're ready to come back."))
-      color = rl.Color(255, 165, 0, 255)  # Orange
+      color = ORANGE
     self._sunnylink_description.set_text(description)
     self._sunnylink_description.set_color(color)
     self._sunnylink_description.set_visible(True)

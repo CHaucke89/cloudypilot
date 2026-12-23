@@ -612,7 +612,7 @@ class GuiApplication(GuiApplicationExtSP, GuiApplicationExtCP):
           continue
 
         rl.begin_drawing()
-        rl.clear_background(rl.BLACK)
+        rl.clear_background(self.background_color)
 
         if self._scale != 1.0:
           rl.rl_push_matrix()

@@ -11,6 +11,7 @@ from openpilot.system.ui.lib.emoji import emoji_texture, replace_emoji
 from openpilot.system.ui.lib.wrap_text import wrap_text
 
 ICON_PADDING = 15
+FADE_COLOR = rl.BLACK
 
 
 # TODO: make this common
@@ -584,17 +585,18 @@ class UnifiedLabel(Widget):
         current_y += size.y * self._line_height
 
     if self._needs_scroll:
-      # draw black fade on left and right
+      # draw fade on left and right
       fade_width = 20
+      fade_end = rl.Color(FADE_COLOR.r, FADE_COLOR.g, FADE_COLOR.b, 0)
       right_x = int(self._rect.x) + int(self._rect.width) - fade_width
-      rl.draw_rectangle_gradient_h(right_x, int(self._rect.y), fade_width, int(self._rect.height), rl.BLANK, rl.BLACK)
+      rl.draw_rectangle_gradient_h(right_x, int(self._rect.y), fade_width, int(self._rect.height), fade_end, FADE_COLOR)
 
       # stop drawing left fade once text scrolls past
       text_width = visible_sizes[0].x if visible_sizes else 0
       first_copy_in_view = self._scroll_offset + text_width > 0
       draw_left_fade = self._scroll_state != ScrollState.STARTING and first_copy_in_view
       if draw_left_fade:
-        rl.draw_rectangle_gradient_h(int(self._rect.x), int(self._rect.y), fade_width, int(self._rect.height), rl.BLACK, rl.BLANK)
+        rl.draw_rectangle_gradient_h(int(self._rect.x), int(self._rect.y), fade_width, int(self._rect.height), FADE_COLOR, fade_end)
 
       rl.end_scissor_mode()
 

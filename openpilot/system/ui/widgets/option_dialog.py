@@ -15,6 +15,7 @@ BUTTON_SPACING = 50
 BUTTON_HEIGHT = 160
 ITEM_SPACING = 50
 LIST_ITEM_SPACING = 25
+BACKGROUND_COLOR = rl.Color(30, 30, 30, 255)
 
 
 class MultiOptionDialog(Widget):
@@ -46,7 +47,7 @@ class MultiOptionDialog(Widget):
 
   def _render(self, rect):
     dialog_rect = rl.Rectangle(rect.x + MARGIN, rect.y + MARGIN, rect.width - 2 * MARGIN, rect.height - 2 * MARGIN)
-    rl.draw_rectangle_rounded(dialog_rect, 0.02, 20, rl.Color(30, 30, 30, 255))
+    rl.draw_rectangle_rounded(dialog_rect, 0.02, 20, BACKGROUND_COLOR)
 
     content_rect = rl.Rectangle(dialog_rect.x + MARGIN, dialog_rect.y + MARGIN,
                                 dialog_rect.width - 2 * MARGIN, dialog_rect.height - 2 * MARGIN)

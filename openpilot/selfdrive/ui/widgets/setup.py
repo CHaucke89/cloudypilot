@@ -10,6 +10,8 @@ from openpilot.system.ui.widgets.confirm_dialog import alert_dialog
 from openpilot.system.ui.widgets.button import Button, ButtonStyle
 from openpilot.system.ui.widgets.label import Label
 
+CARD_COLOR = rl.Color(51, 51, 51, 255)
+
 
 class SetupWidget(Widget):
   def __init__(self):
@@ -40,7 +42,7 @@ class SetupWidget(Widget):
   def _render_registration(self, rect: rl.Rectangle):
     """Render registration prompt."""
 
-    rl.draw_rectangle_rounded(rl.Rectangle(rect.x, rect.y, rect.width, rect.height), 0.03, 20, rl.Color(51, 51, 51, 255))
+    rl.draw_rectangle_rounded(rl.Rectangle(rect.x, rect.y, rect.width, rect.height), 0.03, 20, CARD_COLOR)
 
     x = rect.x + 64
     y = rect.y + 48
@@ -65,7 +67,7 @@ class SetupWidget(Widget):
   def _render_firehose_prompt(self, rect: rl.Rectangle):
     """Render firehose prompt widget."""
 
-    rl.draw_rectangle_rounded(rl.Rectangle(rect.x, rect.y, rect.width, 500), 0.04, 20, rl.Color(51, 51, 51, 255))
+    rl.draw_rectangle_rounded(rl.Rectangle(rect.x, rect.y, rect.width, 500), 0.04, 20, CARD_COLOR)
 
     # Content margins (56, 40, 56, 40)
     x = rect.x + 56
@@ -98,7 +100,7 @@ class SetupWidget(Widget):
   def _render_offroad_prompt(self, rect: rl.Rectangle):
     """Render Exit Offroad prompt widget."""
 
-    rl.draw_rectangle_rounded(rl.Rectangle(rect.x, rect.y, rect.width, rect.height), 0.04, 20, rl.Color(51, 51, 51, 255))
+    rl.draw_rectangle_rounded(rl.Rectangle(rect.x, rect.y, rect.width, rect.height), 0.04, 20, CARD_COLOR)
 
     x = rect.x + 56
     w = rect.width - 112
