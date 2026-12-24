@@ -16,6 +16,7 @@ from jeepney.wrappers import Properties
 
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
+from openpilot.cloudypilot.system.bluetooth.controllers import ControllerHost
 from openpilot.sunnypilot.system.ble.session import Engine
 from openpilot.sunnypilot.system.ble.telemetry import CerealTelemetryWorker, TelemetryHub
 from openpilot.sunnypilot.system.ble.connect_phone import REQUEST_KEY, STATUS_KEY, WINDOW_KEY, ConnectPhoneWindow, grant_count
@@ -74,7 +75,8 @@ class BluetoothManager:
                on_stream_ready: Callable[[int, bool, bool], None] | None = None,
                has_active_session: Callable[[], bool] | None = None,
                wakeup_fd: int | None = None,
-               on_wakeup: Callable[[], None] | None = None):
+               on_wakeup: Callable[[], None] | None = None,
+               controllers: ControllerHost | None = None):
     # all callbacks run on the run() thread
     self._on_write = on_write  # device path, value, mtu
     self._on_disconnect = on_disconnect  # device path
@@ -84,6 +86,7 @@ class BluetoothManager:
     self._has_active_session = has_active_session
     self._wakeup_fd = wakeup_fd
     self._on_wakeup = on_wakeup
+    self._controllers = controllers
     self._params = Params()
     self._conn = None
     self._enabled = False
@@ -124,6 +127,22 @@ class BluetoothManager:
   def disconnect(self, device: str):
     cloudlog.warning(f"bluetooth: disconnecting {device}")
     self._send(new_method_call(DBusAddress(device, BLUEZ, DEVICE_IFACE), "Disconnect"))
+
+  def call(self, msg: Message) -> tuple | None:
+    return self._call(msg)
+
+  def start_call(self, msg: Message) -> int:
+    # the reply reaches the controllers through _dispatch(): Pair takes far longer than CALL_TIMEOUT
+    serial = next(self._bus.outgoing_serial)
+    self._bus.send(msg, serial=serial)
+    return serial
+
+  def release(self, adapter: str):
+    self._unregister(adapter)
+    self._call(Properties(DBusAddress(adapter, BLUEZ, ADAPTER_IFACE)).set("Discoverable", "b", False))
+
+  def _is_controller(self, path: str) -> bool:
+    return self._controllers is not None and self._controllers.owns(path)
 
   def stop(self):
     self._exit = True
@@ -247,6 +266,8 @@ class BluetoothManager:
     if not self._enabled:
       self._teardown()
       self._set_connected(frozenset())
+      if self._controllers is not None:
+        self._controllers.on_radio_lost()
       # otherwise the firmware stays loaded with the radio off: a cold start takes 4 s, and 25 s when its download hangs
       if not self._params.get_bool("BluetoothAllowed") and self._params.get_bool("BluetoothEnabled"):
         self._params.put_bool("BluetoothEnabled", False)
@@ -260,16 +281,21 @@ class BluetoothManager:
     self._set_connected(frozenset(path for path, ifaces in objects.items() if _prop(ifaces, DEVICE_IFACE, "Connected")))
     adapter = next((path for path, ifaces in objects.items() if GATT_MANAGER_IFACE in ifaces and ADVERTISING_MANAGER_IFACE in ifaces), None)
 
-    if self._connected and self._has_active_session is not None and not self._has_active_session():
+    if self._controllers is not None and self._controllers.reconcile(self, adapter, objects, time.monotonic()):
+      self._adapter = adapter
+      return
+
+    phones = [path for path in self._connected if not self._is_controller(path)]
+    if phones and self._has_active_session is not None and not self._has_active_session():
       now = time.monotonic()
       if self._stale_connected_since is None:
         self._stale_connected_since = now
       elif now - self._stale_connected_since >= 15.0:
-        cloudlog.warning(f"bluetooth: disconnecting stale idle devices {sorted(self._connected)}")
-        for path in self._connected:
+        cloudlog.warning(f"bluetooth: disconnecting stale idle devices {sorted(phones)}")
+        for path in phones:
           self._call(new_method_call(DBusAddress(path, BLUEZ, DEVICE_IFACE), "Disconnect"))
         self._stale_connected_since = None
-        self._set_connected(frozenset())
+        self._set_connected(self._connected - frozenset(phones))
     else:
       self._stale_connected_since = None
 
@@ -290,12 +316,12 @@ class BluetoothManager:
   def _setup(self, adapter: str, objects: dict):
     self._unregister(adapter)
     for path, ifaces in objects.items():
-      if _prop(ifaces, DEVICE_IFACE, "Connected"):
+      if _prop(ifaces, DEVICE_IFACE, "Connected") and not self._is_controller(path):
         cloudlog.warning(f"bluetooth: disconnecting leftover {path} before setup")
         self._call(new_method_call(DBusAddress(path, BLUEZ, DEVICE_IFACE), "Disconnect"))
     adapter_address = DBusAddress(adapter, BLUEZ, ADAPTER_IFACE)
     props = Properties(adapter_address)
-    paired = [path for path, ifaces in objects.items() if _prop(ifaces, DEVICE_IFACE, "Paired")]
+    paired = [path for path, ifaces in objects.items() if _prop(ifaces, DEVICE_IFACE, "Paired") and not self._is_controller(path)]
     steps = (
       # never advertise while bondable: phones authenticate in the app layer
       ("Pairable", props.set("Pairable", "b", False)),
@@ -341,6 +367,8 @@ class BluetoothManager:
     self._call(props.set("Powered", "b", False))
 
   def _dispatch(self, msg: Message):
+    if self._controllers is not None and self._controllers.on_reply(msg):
+      return
     if msg.header.message_type != MessageType.method_call:
       return
 
@@ -382,6 +410,7 @@ class Daemon:
     self._telemetry = TelemetryHub()
     self._telemetry_worker = CerealTelemetryWorker(params, self._telemetry)
     self._engine = Engine(params, window, telemetry=self._telemetry)
+    self._controllers = ControllerHost(params)
     self.new_manager()
     self._refused: dict | None = None  # shown in place of the window state until the next request
     self._written: dict | None = None
@@ -390,6 +419,7 @@ class Daemon:
     self._retry_delay = ENABLE_RETRY_AFTER
 
   def new_manager(self) -> BluetoothManager:
+    self._controllers.on_radio_lost()
     self.bt = BluetoothManager(
       self.on_write,
       self._engine.on_disconnect,
@@ -399,6 +429,7 @@ class Daemon:
       has_active_session=self._engine.has_links,
       wakeup_fd=self._telemetry.wakeup_fd,
       on_wakeup=self.on_telemetry_wakeup,
+      controllers=self._controllers,
     )
     return self.bt
 
@@ -406,6 +437,7 @@ class Daemon:
     # the gate stops this process with a window open only when Bluetooth was turned off
     self._window.cancel("bluetooth_off")
     self._params.put(WINDOW_KEY, self._window.state(), block=True)
+    self._controllers.shutdown()
     if not self._params.get_bool("BluetoothAllowed"):
       self._params.put_bool("BluetoothEnabled", False, block=True)
 
@@ -458,6 +490,7 @@ class Daemon:
       window.cancel("bluetooth_off")
     window.tick(now, bt.ready)
     self._act(self._engine.tick(now))
+    self._controllers.step(now, allowed)
 
     if self._telemetry.has_subscribers():
       self._telemetry_worker.start()
@@ -465,9 +498,9 @@ class Daemon:
       self._telemetry_worker.stop()
 
     phones = grant_count()
-    enabled = allowed and (window.active or phones >= 1)
+    enabled = allowed and (window.active or phones >= 1 or self._controllers.active)
     bt.set_enabled(enabled)
-    if not enabled or bt.ready:
+    if not enabled or bt.ready or self._controllers.pairing:
       self._retry_at = None
       self._retry_delay = ENABLE_RETRY_AFTER
     elif self._retry_at is None:

@@ -19,6 +19,8 @@ from openpilot.system.ui.widgets import DialogResult, Widget
 from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog
 from openpilot.system.ui.widgets.list_view import ITEM_TEXT_FONT_SIZE
 from openpilot.system.ui.widgets.scroller_tici import Scroller
+if gui_app.cloudypilot_ui():
+  from openpilot.selfdrive.ui.cloudypilot.layouts.settings.controllers import ControllersLayout
 
 POLL_INTERVAL = 1.0
 NAME_MAX_WIDTH = 1000  # px at the list font: leaves room for REMOVE in the settings panel
@@ -48,11 +50,19 @@ class BluetoothLayout(Widget):
       enabled=lambda: self._bluetooth_toggle.action_item.get_state(),
     )
 
+    items = [self._bluetooth_toggle, self._connect_phone_button]
+    if gui_app.cloudypilot_ui():
+      items.append(simple_button_item_sp(
+        button_text=lambda: tr("Controllers"),
+        callback=lambda: gui_app.push_widget(ControllersLayout()),
+        enabled=lambda: self._bluetooth_toggle.action_item.get_state() and ui_state.is_offroad(),
+      ))
+
     self._phone_items = []
     self._grants: list[dict] | None = None
     self._last_poll = float("-inf")
 
-    self._scroller = Scroller([self._bluetooth_toggle, self._connect_phone_button], line_separator=True, spacing=0)
+    self._scroller = Scroller(items, line_separator=True, spacing=0)
 
   def _update_state(self):
     now = time.monotonic()

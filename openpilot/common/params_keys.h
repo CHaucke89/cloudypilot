@@ -315,6 +315,9 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"TorqueParamsOverrideLatAccelFactor", {PERSISTENT | BACKUP, FLOAT, "2.5"}},
 
     // cloudypilot params
+    {"SunnylinkLocalControllerRequest", {CLEAR_ON_MANAGER_START | DONT_LOG, JSON}},
+    {"SunnylinkLocalControllerState", {CLEAR_ON_MANAGER_START | DONT_LOG, JSON}},
+    {"SunnylinkLocalControllers", {PERSISTENT | DONT_LOG, JSON}},
     {"AlwaysOnBsm", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"AuthorizedHash", {PERSISTENT, STRING}},
     {"CommaDongleId", {PERSISTENT, STRING}},
