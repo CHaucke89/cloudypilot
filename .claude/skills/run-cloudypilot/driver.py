@@ -17,7 +17,7 @@ os.environ.setdefault("SCALE", "1")
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--out", default="/tmp/cloudypilot-ui", help="directory for screenshots without an absolute path")
-parser.add_argument("--prime", type=int, default=0, help="PRIME_TYPE; 0 shows the Device/Quick Toggles cards on home")
+parser.add_argument("--prime", type=int, default=0, help="PRIME_TYPE; 0 shows the quick toggle tiles on home")
 parser.add_argument("--onboarding", action="store_true", help="keep the terms/training onboarding instead of skipping it")
 parser.add_argument("--no-fake", action="store_true", help="don't publish fake deviceState/pandaStates/gps")
 parser.add_argument("--remote", action="store_true", help="also stream frames to Remote UI (start stream_server.py first)")

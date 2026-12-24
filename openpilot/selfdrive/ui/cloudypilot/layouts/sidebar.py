@@ -18,9 +18,12 @@ METRIC_WIDTH = 240
 METRIC_MARGIN = 30
 FONT_SIZE = 35
 LABEL_FONT_SIZE = 28
-STATUS_BAR_WIDTH = 8
 TILE_ROUNDNESS = 0.2
-TILE_PADDING = 28
+DOT_X = 35  # center, from the row's left edge
+DOT_RADIUS = 9
+TEXT_X = 66
+TEXT_MARGIN_RIGHT = 6
+NETWORK_ROW_Y = 166
 SETTINGS_ICON_SIZE = 66
 
 MAX_TILES = 4
@@ -42,8 +45,15 @@ CLOUD_BASE = (-90, -1, 180, 64)  # x, y, width, height from the cloud's center
 CLOUD_PUFFS = ((-32, -3, 36), (18, -15, 48))  # x, y, radius from the cloud's center
 BOOKMARK_CLOUD_SCALE = 0.62
 
+# Upstream's strings are uppercase and translated that way, so only untranslated ones are recased
+SENTENCE_CASE = {
+  "TEMP": "Temp", "GOOD": "Good", "HIGH": "High", "VEHICLE": "Vehicle", "CONNECT": "Connect", "SUNNYLINK": "sunnylink", "UPDATE": "Update",
+  "ONLINE": "Online", "OFFLINE": "Offline", "ERROR": "Error", "DISABLED": "Disabled", "FAULT": "Fault", "SETTING UP": "Setting up",
+}
+
 ThermalStatus = log.DeviceState.ThermalStatus
 NetworkType = log.DeviceState.NetworkType
+NetworkStrength = log.DeviceState.NetworkStrength
 
 
 def wifi_ip_address() -> str:
@@ -56,6 +66,11 @@ def wifi_ip_address() -> str:
     return ""
 
 
+def display_text(text: str) -> str:
+  text = tr(text)
+  return SENTENCE_CASE.get(text, text)
+
+
 class Colors:
   GOOD = nord.NORD4
   WARNING = nord.NORD13
@@ -63,8 +78,7 @@ class Colors:
   PROGRESS = nord.NORD8
   DISABLED = nord.NORD3
 
-  TILE = nord.SURFACE
-  TILE_LIFTED = nord.CONTROL_PRESSED
+  TILE_LIFTED = nord.CONTROL
   LABEL = nord.TEXT_MUTED
   TEXT = nord.TEXT
   ICON = nord.NORD4
@@ -83,10 +97,18 @@ NETWORK_TYPES = {
 }
 
 
+NETWORK_STRENGTHS = {
+  NetworkStrength.poor: (tr_noop("Weak"), Colors.WARNING),
+  NetworkStrength.moderate: (tr_noop("Fair"), Colors.GOOD),
+  NetworkStrength.good: (tr_noop("Good"), Colors.GOOD),
+  NetworkStrength.great: (tr_noop("Strong"), Colors.GOOD),
+}
+
+
 UPDATER_STATES = {
-  "checking...": tr_noop("CHECKING"),
-  "downloading...": tr_noop("FETCHING"),
-  "finalizing update...": tr_noop("FINISHING"),
+  "checking...": tr_noop("Checking"),
+  "downloading...": tr_noop("Fetching"),
+  "finalizing update...": tr_noop("Finishing"),
 }
 
 
@@ -94,17 +116,15 @@ class SidebarCP(Widget, SidebarSP):
   def __init__(self):
     Widget.__init__(self)
     SidebarSP.__init__(self)
-    self._net_type = NETWORK_TYPES[NetworkType.none]
-    self._net_strength = 0
-    self._net_ip = ""
+    self._network_status = MetricData(tr_noop("Network"), tr_noop("OFFLINE"), Colors.DISABLED)
 
     self._temp_status = MetricData(tr_noop("TEMP"), tr_noop("GOOD"), Colors.GOOD)
     self._panda_status = MetricData(tr_noop("VEHICLE"), tr_noop("ONLINE"), Colors.GOOD)
     self._connect_status = MetricData(tr_noop("CONNECT"), tr_noop("OFFLINE"), Colors.WARNING)
-    self._storage_status = MetricData(tr_noop("STORAGE"), "--", Colors.DISABLED)
-    self._gps_status = MetricData(tr_noop("GPS"), tr_noop("OFF"), Colors.DISABLED)
-    self._battery_status = MetricData(tr_noop("BATTERY"), "--", Colors.DISABLED)
-    self._remote_ui_status = MetricData(tr_noop("REMOTE UI"), tr_noop("DISABLED"), Colors.DISABLED)
+    self._storage_status = MetricData(tr_noop("Storage"), "--", Colors.DISABLED)
+    self._gps_status = MetricData(tr_noop("GPS"), tr_noop("Off"), Colors.DISABLED)
+    self._battery_status = MetricData(tr_noop("Battery"), "--", Colors.DISABLED)
+    self._remote_ui_status = MetricData(tr_noop("Remote UI"), tr_noop("Disabled"), Colors.DISABLED)
     self._update_status = MetricData(tr_noop("UPDATE"), "--", Colors.DISABLED)
     self._load_status = MetricData(tr_noop("CPU"), tr_noop("MEM"), Colors.DISABLED)
     self._updater_busy = False
@@ -173,10 +193,15 @@ class SidebarCP(Widget, SidebarSP):
 
   def _update_network_status(self, device_state):
     net_type = device_state.networkType.raw
-    self._net_type = NETWORK_TYPES.get(net_type, tr_noop("Unknown"))
-    self._net_ip = wifi_ip_address() if ui_state.sidebar_network_ip and net_type == NetworkType.wifi else ""
-    strength = device_state.networkStrength
-    self._net_strength = max(0, min(5, strength.raw + 1)) if strength.raw > 0 else 0
+    label = NETWORK_TYPES.get(net_type, tr_noop("Unknown"))
+    if net_type == NetworkType.none:
+      self._network_status.update(tr_noop("Network"), tr_noop("OFFLINE"), Colors.DISABLED)
+      return
+
+    value, color = NETWORK_STRENGTHS.get(device_state.networkStrength.raw, (tr_noop("Connected"), Colors.GOOD))
+    if ui_state.sidebar_network_ip and net_type == NetworkType.wifi:
+      value = wifi_ip_address() or value
+    self._network_status.update(label, value, color)
 
   def _update_temperature_status(self, device_state):
     hot = device_state.thermalStatus != ThermalStatus.ok
@@ -200,7 +225,7 @@ class SidebarCP(Widget, SidebarSP):
 
   def _update_panda_status(self):
     if ui_state.panda_type == log.PandaState.PandaType.unknown:
-      self._panda_status.update(tr_noop("NO"), tr_noop("PANDA"), Colors.DANGER)
+      self._panda_status.update(tr_noop("VEHICLE"), tr_noop("OFFLINE"), Colors.DANGER)
     else:
       self._panda_status.update(tr_noop("VEHICLE"), tr_noop("ONLINE"), Colors.GOOD)
 
@@ -213,7 +238,7 @@ class SidebarCP(Widget, SidebarSP):
     else:
       color = Colors.GOOD
 
-    self._storage_status.update(tr_noop("STORAGE"), tr("{}% FREE").format(round(free)), color)
+    self._storage_status.update(tr_noop("Storage"), tr("{}% free").format(round(free)), color)
 
   def _update_gps_status(self):
     sm = ui_state.sm
@@ -221,19 +246,19 @@ class SidebarCP(Widget, SidebarSP):
     gps = next((sm[s] for s in ("gpsLocationExternal", "gpsLocation") if sm.alive[s]), None)
 
     if gps is None:
-      self._gps_status.update(tr_noop("GPS"), tr_noop("OFF"), Colors.DISABLED)
+      self._gps_status.update(tr_noop("GPS"), tr_noop("Off"), Colors.DISABLED)
     elif not gps.hasFix:
-      self._gps_status.update(tr_noop("GPS"), tr_noop("NO FIX"), Colors.WARNING)
+      self._gps_status.update(tr_noop("GPS"), tr_noop("No fix"), Colors.WARNING)
     elif gps.satelliteCount > 0:
-      self._gps_status.update(tr_noop("GPS"), tr("{} SAT").format(gps.satelliteCount), Colors.GOOD)
+      self._gps_status.update(tr_noop("GPS"), tr("{} sat").format(gps.satelliteCount), Colors.GOOD)
     else:
       # qcomgpsd doesn't report a satellite count
-      self._gps_status.update(tr_noop("GPS"), tr_noop("FIX"), Colors.GOOD)
+      self._gps_status.update(tr_noop("GPS"), tr_noop("Fix"), Colors.GOOD)
 
   def _update_battery_status(self):
     panda_states = ui_state.sm["pandaStates"]
     if ui_state.panda_type == log.PandaState.PandaType.unknown or len(panda_states) == 0:
-      self._battery_status.update(tr_noop("BATTERY"), "--", Colors.DISABLED)
+      self._battery_status.update(tr_noop("Battery"), "--", Colors.DISABLED)
       return
 
     voltage = panda_states[0].voltage / 1000
@@ -244,16 +269,16 @@ class SidebarCP(Widget, SidebarSP):
     else:
       color = Colors.GOOD
 
-    self._battery_status.update(tr_noop("BATTERY"), f"{voltage:.1f} V", color)
+    self._battery_status.update(tr_noop("Battery"), f"{voltage:.1f} V", color)
 
   def _update_remote_ui_status(self):
     if not ui_state.remote_ui:
-      self._remote_ui_status.update(tr_noop("REMOTE UI"), tr_noop("DISABLED"), Colors.DISABLED)
+      self._remote_ui_status.update(tr_noop("Remote UI"), tr_noop("Disabled"), Colors.DISABLED)
       return
 
     clients = ui_state.remote_ui_client_count
-    value = tr("1 CLIENT") if clients == 1 else tr("{} CLIENTS").format(clients)
-    self._remote_ui_status.update(tr_noop("REMOTE UI"), value, Colors.PROGRESS if clients > 0 else Colors.GOOD)
+    value = tr("1 client") if clients == 1 else tr("{} clients").format(clients)
+    self._remote_ui_status.update(tr_noop("Remote UI"), value, Colors.PROGRESS if clients > 0 else Colors.GOOD)
 
   def _update_updater_status(self):
     # Costs up to five param reads, so skip them while the tile is hidden
@@ -265,7 +290,7 @@ class SidebarCP(Widget, SidebarSP):
       # so hold the last offroad status instead of reading stale params
       if self._updater_busy:
         self._updater_busy = False
-        self._update_status.update(tr_noop("UPDATE"), tr_noop("PAUSED"), Colors.DISABLED)
+        self._update_status.update(tr_noop("UPDATE"), tr_noop("Paused"), Colors.DISABLED)
       return
 
     params = ui_state.params
@@ -273,21 +298,21 @@ class SidebarCP(Widget, SidebarSP):
     self._updater_busy = False
 
     if params.get_bool("DisableUpdates"):
-      status, color = tr_noop("DISABLED"), Colors.DISABLED
+      status, color = tr_noop("Disabled"), Colors.DISABLED
     elif updater_state is None:
       # updated only runs offroad and hasn't reported since boot
       status, color = "--", Colors.DISABLED
     elif updater_state != "idle":
       self._updater_busy = True
-      status, color = UPDATER_STATES.get(updater_state, tr_noop("BUSY")), Colors.PROGRESS
+      status, color = UPDATER_STATES.get(updater_state, tr_noop("Busy")), Colors.PROGRESS
     elif params.get_bool("UpdateAvailable"):
-      status, color = tr_noop("READY"), Colors.WARNING
+      status, color = tr_noop("Ready"), Colors.WARNING
     elif (params.get("UpdateFailedCount") or 0) > 0:
-      status, color = tr_noop("FAILED"), Colors.DANGER
+      status, color = tr_noop("Failed"), Colors.DANGER
     elif params.get_bool("UpdaterFetchAvailable"):
-      status, color = tr_noop("AVAILABLE"), Colors.WARNING
+      status, color = tr_noop("Available"), Colors.WARNING
     else:
-      status, color = tr_noop("UP TO DATE"), Colors.GOOD
+      status, color = tr_noop("Up to date"), Colors.GOOD
 
     self._update_status.update(tr_noop("UPDATE"), status, color)
 
@@ -411,11 +436,9 @@ class SidebarCP(Widget, SidebarSP):
 
     # Settings button
     settings_down = mouse_down and rl.check_collision_point_rec(mouse_pos, SETTINGS_BTN)
-    settings_bg = rl.Rectangle(rect.x + METRIC_MARGIN, SETTINGS_BTN.y, METRIC_WIDTH, SETTINGS_BTN.height)
-    rl.draw_rectangle_rounded(settings_bg, TILE_ROUNDNESS, 10, Colors.TILE_LIFTED if settings_down else Colors.TILE)
-    icon_pos = rl.Vector2(settings_bg.x + (settings_bg.width - self._settings_img.width) / 2,
-                          settings_bg.y + (settings_bg.height - self._settings_img.height) / 2)
-    rl.draw_texture_ex(self._settings_img, icon_pos, 0.0, 1.0, Colors.ICON)
+    icon_pos = rl.Vector2(SETTINGS_BTN.x + (SETTINGS_BTN.width - self._settings_img.width) / 2,
+                          SETTINGS_BTN.y + (SETTINGS_BTN.height - self._settings_img.height) / 2)
+    rl.draw_texture_ex(self._settings_img, icon_pos, 0.0, 1.0, Colors.ICON_PRESSED if settings_down else Colors.ICON)
 
     # Cloud logo, which becomes the bookmark button while driving
     center = rl.Vector2(HOME_BTN.x + HOME_BTN.width / 2, HOME_BTN.y + HOME_BTN.height / 2)
@@ -431,7 +454,7 @@ class SidebarCP(Widget, SidebarSP):
 
     # Microphone button
     if self._recording_audio:
-      self._mic_indicator_rect = rl.Rectangle(rect.x + rect.width - 130, rect.y + 245, 75, 40)
+      self._mic_indicator_rect = rl.Rectangle(rect.x + rect.width - 90, rect.y + NETWORK_ROW_Y + 20, 75, 40)
 
       mic_pressed = mouse_down and rl.check_collision_point_rec(mouse_pos, self._mic_indicator_rect)
       bg_color = rl.Color(Colors.DANGER.r, Colors.DANGER.g, Colors.DANGER.b, int(255 * 0.65)) if mic_pressed else Colors.DANGER
@@ -452,28 +475,7 @@ class SidebarCP(Widget, SidebarSP):
     if not ui_state.sidebar_show_network:
       return
 
-    # Signal strength dots
-    x_start = rect.x + 58
-    y_pos = rect.y + 196
-    dot_size = 27
-    dot_spacing = 37
-
-    for i in range(5):
-      color = Colors.ICON if i < self._net_strength else Colors.DISABLED
-      x = int(x_start + i * dot_spacing + dot_size // 2)
-      y = int(y_pos + dot_size // 2)
-      rl.draw_circle(x, y, dot_size // 2, color)
-
-    # Network type text
-    text_y = rect.y + 247
-    text_pos = rl.Vector2(rect.x + 58, text_y)
-    text, font_size = tr(self._net_type), FONT_SIZE
-    # The mic indicator sits on the same row, so the IP only shows while it's hidden
-    if self._net_ip and not self._recording_audio:
-      text = self._net_ip
-      max_width = rect.width - 58 - METRIC_MARGIN
-      font_size = min(FONT_SIZE, FONT_SIZE * max_width / measure_text_cached(self._font_regular, text, FONT_SIZE).x)
-    rl.draw_text_ex(self._font_regular, text, text_pos, font_size, 0, Colors.LABEL)
+    self._draw_metric(rect, self._network_status, rect.y + NETWORK_ROW_Y)
 
   def _draw_metrics(self, rect: rl.Rectangle):
     if gui_app.cloudypilot_ui():
@@ -512,18 +514,16 @@ class SidebarCP(Widget, SidebarSP):
       self._draw_metric(rect, metric, rect.y + y_offset)
 
   def _draw_metric(self, rect: rl.Rectangle, metric: MetricData, y: float, lifted: bool = False):
-    metric_rect = rl.Rectangle(rect.x + METRIC_MARGIN, y, METRIC_WIDTH, METRIC_HEIGHT)
-    rl.draw_rectangle_rounded(metric_rect, TILE_ROUNDNESS, 10, Colors.TILE_LIFTED if lifted else Colors.TILE)
+    row = rl.Rectangle(rect.x + METRIC_MARGIN, y, METRIC_WIDTH, METRIC_HEIGHT)
+    if lifted:
+      rl.draw_rectangle_rounded(row, TILE_ROUNDNESS, 10, Colors.TILE_LIFTED)
+    rl.draw_circle_v(rl.Vector2(row.x + DOT_X, row.y + row.height / 2), DOT_RADIUS, metric.color)
 
-    # The clip squares off the bar's inner edge while its outer corners follow the tile
-    rl.begin_scissor_mode(int(metric_rect.x), int(metric_rect.y), STATUS_BAR_WIDTH, int(metric_rect.height))
-    rl.draw_rectangle_rounded(metric_rect, TILE_ROUNDNESS, 10, metric.color)
-    rl.end_scissor_mode()
-
-    lines = ((self._font_regular, tr(metric.label), LABEL_FONT_SIZE, Colors.LABEL), (self._font_bold, tr(metric.value), FONT_SIZE, Colors.TEXT))
-    max_width = metric_rect.width - TILE_PADDING * 2
-    text_y = metric_rect.y + (metric_rect.height - (LABEL_FONT_SIZE + FONT_SIZE) * FONT_SCALE) / 2
+    lines = ((self._font_regular, display_text(metric.label), LABEL_FONT_SIZE, Colors.LABEL),
+             (self._font_bold, display_text(metric.value), FONT_SIZE, Colors.TEXT))
+    max_width = row.width - TEXT_X - TEXT_MARGIN_RIGHT
+    text_y = row.y + (row.height - (LABEL_FONT_SIZE + FONT_SIZE) * FONT_SCALE) / 2
     for font, text, font_size, color in lines:
       size = min(font_size, font_size * max_width / max(measure_text_cached(font, text, font_size).x, 1))
-      rl.draw_text_ex(font, text, rl.Vector2(metric_rect.x + TILE_PADDING, text_y + (font_size - size) * FONT_SCALE / 2), size, 0, color)
+      rl.draw_text_ex(font, text, rl.Vector2(row.x + TEXT_X, text_y + (font_size - size) * FONT_SCALE / 2), size, 0, color)
       text_y += font_size * FONT_SCALE

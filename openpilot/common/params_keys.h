@@ -350,6 +350,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"SidebarShowVehicle", {PERSISTENT | BACKUP, BOOL, "1"}},
     {"SidebarTempDegrees", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"SidebarTileOrder", {PERSISTENT | BACKUP, JSON}},
+    {"TimeZone", {PERSISTENT | BACKUP, STRING, "America/New_York"}},
     {"TorqueBarFade", {PERSISTENT, BOOL, "1"}},
     {"UseCustomSR", {PERSISTENT, BOOL, "0"}},
     {"UseFeetGPS", {PERSISTENT, BOOL, "0"}},

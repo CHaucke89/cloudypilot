@@ -1,22 +1,19 @@
 import raylib_nb as rl
 from collections.abc import Callable
 from typing import NamedTuple
-from openpilot.selfdrive.ui.cloudypilot.widgets.card import CARD_COLOR, CARD_PADDING, ROW_SPACING, TEXT_SPACING, VALUE_COLOR, VALUE_FONT_SIZE, \
-  render_divider
+from openpilot.selfdrive.ui.cloudypilot.widgets.card import CARD_COLOR, CARD_PRESSED, CARD_RADIUS, draw_rounded, fit_label
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.cloudypilot.lib import nord
-from openpilot.system.ui.lib.application import gui_app, TextAlignment
+from openpilot.system.ui.lib.application import FontWeight, FONT_SCALE
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.widgets import Widget
-from openpilot.system.ui.widgets.label import gui_label
-from openpilot.system.ui.sunnypilot.widgets.toggle import ToggleSP as Toggle
-from openpilot.system.ui.sunnypilot.lib.styles import style
-if gui_app.cloudypilot_ui():
-  from openpilot.system.ui.cloudypilot.lib.styles import style
 
-LABEL_FONT_SIZE = 44
-ROW_HEIGHT = 100
 MAX_QUICK_TOGGLES = 3
+TILE_SPACING = 28
+TILE_PADDING = 40
+LABEL_FONT_SIZE = 44
+STATE_FONT_SIZE = 36
+DOT_RADIUS = 13
 
 
 def _icbm_available() -> bool:
@@ -40,7 +37,7 @@ class QuickToggle(NamedTuple):
 
 
 QUICK_TOGGLES = (
-  QuickToggle("QuickToggleShowCloudypilot", "OpenpilotEnabledToggle", lambda: tr("Enable cloudypilot"), lambda: tr("Enable cloudypilot"),
+  QuickToggle("QuickToggleShowCloudypilot", "OpenpilotEnabledToggle", lambda: tr("cloudypilot"), lambda: tr("Enable cloudypilot"),
               needs_restart=True),
   QuickToggle("QuickToggleShowRemoteUI", "EnableRemoteUI", lambda: tr("Remote UI"), lambda: tr("Remote UI")),
   QuickToggle("QuickToggleShowICBM", "IntelligentCruiseButtonManagement", lambda: tr("ICBM"),
@@ -62,52 +59,62 @@ QUICK_TOGGLES = (
 )
 
 
+ALWAYS_OFFROAD = QuickToggle("", "OffroadMode", lambda: tr("Always Offroad"), lambda: tr("Always Offroad"))
+
+
+class ToggleTile(Widget):
+  """A tile that fills with color while its setting is on."""
+  def __init__(self, toggle: QuickToggle):
+    super().__init__()
+    self._toggle = toggle
+    self.set_enabled(toggle.available)
+    self.set_click_callback(self._on_click)
+
+  def _on_click(self):
+    params = ui_state.params
+    params.put_bool(self._toggle.param, not params.get_bool(self._toggle.param), block=True)
+    if self._toggle.needs_restart:
+      params.put_bool("OnroadCycleRequested", True, block=True)
+
+  def _render(self, rect: rl.Rectangle):
+    available = self.enabled
+    on = available and ui_state.params.get_bool(self._toggle.param)
+
+    if on:
+      background, label_color, state_color = nord.ACCENT_PRESSED if self.is_pressed else nord.ACCENT, nord.TEXT, nord.TEXT
+    elif available:
+      background, label_color, state_color = CARD_PRESSED if self.is_pressed else CARD_COLOR, nord.TEXT, nord.TEXT_MUTED
+    else:
+      background, label_color, state_color = CARD_COLOR, nord.TEXT_DISABLED, nord.TEXT_DISABLED
+    draw_rounded(rect, CARD_RADIUS, background)
+
+    x = rect.x + TILE_PADDING
+    w = rect.width - 2 * TILE_PADDING
+    dot = rl.Vector2(x + DOT_RADIUS, rect.y + TILE_PADDING + DOT_RADIUS)
+    if on:
+      rl.draw_circle_v(dot, DOT_RADIUS, nord.TEXT)
+    else:
+      rl.draw_ring(dot, DOT_RADIUS - 4, DOT_RADIUS, 0, 360, 32, nord.TEXT_DISABLED)
+
+    state = tr("Unavailable") if not available else tr("On") if on else tr("Off")
+    state_h = STATE_FONT_SIZE * FONT_SCALE
+    label_h = LABEL_FONT_SIZE * FONT_SCALE
+    y = rect.y + rect.height - TILE_PADDING + 6 - state_h
+    fit_label(rl.Rectangle(x, y, w, state_h), state, STATE_FONT_SIZE, state_color)
+    fit_label(rl.Rectangle(x, y - label_h, w, label_h), self._toggle.label(), LABEL_FONT_SIZE, label_color, FontWeight.SEMI_BOLD)
+
+
 class QuickTogglesWidget(Widget):
   def __init__(self):
     super().__init__()
-    self._toggles = {qt.param: Toggle(ui_state.params.get_bool(qt.param), callback=lambda state, qt=qt: self._on_toggled(qt, state))
-                     for qt in QUICK_TOGGLES}
-
-  @staticmethod
-  def _on_toggled(qt: QuickToggle, state: bool):
-    ui_state.params.put_bool(qt.param, state, block=True)
-    if qt.needs_restart:
-      ui_state.params.put_bool("OnroadCycleRequested", True, block=True)
+    self._tiles = [(qt, ToggleTile(qt)) for qt in QUICK_TOGGLES]
+    self._offroad_tile = ToggleTile(ALWAYS_OFFROAD)
 
   def _render(self, rect: rl.Rectangle):
-    rl.draw_rectangle_rounded(rect, 0.04, 20, CARD_COLOR)
-
-    x = rect.x + CARD_PADDING
-    w = rect.width - 2 * CARD_PADDING
     # Personalize enforces the cap, but params can also be set from outside it
-    rows = [qt for qt in QUICK_TOGGLES if qt.show_param in ui_state.quick_toggles_shown][:MAX_QUICK_TOGGLES]
+    tiles = [tile for qt, tile in self._tiles if qt.show_param in ui_state.quick_toggles_shown][:MAX_QUICK_TOGGLES]
+    tiles.append(self._offroad_tile)
 
-    if not rows:
-      y = rect.y + (rect.height - LABEL_FONT_SIZE - TEXT_SPACING - VALUE_FONT_SIZE) / 2
-      gui_label(rl.Rectangle(x, y, w, LABEL_FONT_SIZE), tr("No Quick Toggles"), LABEL_FONT_SIZE, alignment=TextAlignment.CENTER)
-      gui_label(rl.Rectangle(x, y + LABEL_FONT_SIZE + TEXT_SPACING, w, VALUE_FONT_SIZE), tr("Choose them in Personalize"),
-                VALUE_FONT_SIZE, VALUE_COLOR, alignment=TextAlignment.CENTER)
-      return
-
-    content_h = ROW_HEIGHT * len(rows) + ROW_SPACING * (len(rows) - 1)
-    y = rect.y + (rect.height - content_h) / 2
-
-    for i, qt in enumerate(rows):
-      if i > 0:
-        y = render_divider(x, y, w)
-      available = qt.available()
-      toggle = self._toggles[qt.param]
-      toggle.set_enabled(available)
-      toggle.set_state(available and ui_state.params.get_bool(qt.param))
-
-      label_w = w - style.TOGGLE_WIDTH - ROW_SPACING
-      if available:
-        gui_label(rl.Rectangle(x, y, label_w, ROW_HEIGHT), qt.label(), LABEL_FONT_SIZE, nord.TEXT)
-      else:
-        text_y = y + (ROW_HEIGHT - LABEL_FONT_SIZE - TEXT_SPACING - VALUE_FONT_SIZE) / 2
-        gui_label(rl.Rectangle(x, text_y, label_w, LABEL_FONT_SIZE), qt.label(), LABEL_FONT_SIZE, nord.TEXT_DISABLED)
-        gui_label(rl.Rectangle(x, text_y + LABEL_FONT_SIZE + TEXT_SPACING, label_w, VALUE_FONT_SIZE), tr("Unavailable"),
-                  VALUE_FONT_SIZE, nord.TEXT_DISABLED)
-      toggle.render(rl.Rectangle(x + w - style.TOGGLE_WIDTH, y + (ROW_HEIGHT - style.TOGGLE_BG_HEIGHT + style.ITEM_PADDING) / 2,
-                                 style.TOGGLE_WIDTH, style.TOGGLE_HEIGHT))
-      y += ROW_HEIGHT
+    tile_w = (rect.width - TILE_SPACING * (len(tiles) - 1)) / len(tiles)
+    for i, tile in enumerate(tiles):
+      tile.render(rl.Rectangle(rect.x + i * (tile_w + TILE_SPACING), rect.y, tile_w, rect.height))
