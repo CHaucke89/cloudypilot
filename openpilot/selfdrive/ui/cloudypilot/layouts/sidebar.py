@@ -3,7 +3,7 @@ import socket
 import time
 from collections.abc import Callable
 from openpilot.cereal import log
-from openpilot.selfdrive.ui.ui_state import ui_state
+from openpilot.selfdrive.ui.ui_state import ChestnutState, ui_state
 from openpilot.system.ui.cloudypilot.lib import nord
 from openpilot.system.ui.lib.application import gui_app, FontWeight, MouseEvent, MousePos, FONT_SCALE
 from openpilot.system.ui.lib.multilang import tr, tr_noop
@@ -38,6 +38,7 @@ TILE_SLIDE_RATE = 0.3
 
 SETTINGS_BTN = rl.Rectangle(50, 35, 200, 117)
 HOME_BTN = rl.Rectangle(60, 860, 180, 180)
+CLOUD_PUFFS = ((58, 84, 36), (108, 72, 48))  # x, y, radius within HOME_BTN
 
 ThermalStatus = log.DeviceState.ThermalStatus
 NetworkType = log.DeviceState.NetworkType
@@ -66,7 +67,7 @@ class Colors:
   TEXT = nord.TEXT
   ICON = nord.NORD4
   ICON_PRESSED = nord.TEXT_MUTED
-  LOGO = nord.NORD3
+  CLOUD = nord.NORD4
 
 
 NETWORK_TYPES = {
@@ -121,7 +122,6 @@ class SidebarCP(Widget, SidebarSP):
     self._tiles_start_y = 0.0
     self._tiles_spacing = 0.0
 
-    self._home_img = gui_app.texture("images/button_home.png", HOME_BTN.width, HOME_BTN.height)
     self._flag_img = gui_app.texture("images/button_flag.png", HOME_BTN.width, HOME_BTN.height)
     self._settings_img = gui_app.texture("icons/settings.png", SETTINGS_ICON_SIZE, SETTINGS_ICON_SIZE)
     self._mic_img = gui_app.texture("icons/microphone.png", 30, 30)
@@ -416,24 +416,16 @@ class SidebarCP(Widget, SidebarSP):
                           settings_bg.y + (settings_bg.height - self._settings_img.height) / 2)
     rl.draw_texture_ex(self._settings_img, icon_pos, 0.0, 1.0, Colors.ICON)
 
-    # Home/Flag button
-    flag_pressed = mouse_down and rl.check_collision_point_rec(mouse_pos, HOME_BTN)
-    button_img = self._flag_img if ui_state.started else self._home_img
-    button_pos = rl.Vector2(HOME_BTN.x, HOME_BTN.y)
-    icon_opacity = 1.0
-
-    if gui_app.sunnypilot_ui():
-      button_img, button_pos, icon_opacity = SidebarSP._get_home_icon(self, button_img)
-
-    if button_img is self._home_img:
-      tint = Colors.LOGO
-    elif button_img is self._flag_img:
-      tint = Colors.ICON_PRESSED if flag_pressed else Colors.ICON
+    # Cloud/Flag button
+    if not ui_state.started and ui_state.chestnut_state == ChestnutState.DISCONNECTED:
+      self._draw_cloud(HOME_BTN)
     else:
+      button_img, button_pos, icon_opacity = SidebarSP._get_home_icon(self, self._flag_img)
+      flag_pressed = mouse_down and rl.check_collision_point_rec(mouse_pos, HOME_BTN)
       tint = rl.WHITE
-    if icon_opacity < 1.0:
-      tint = rl.Color(tint.r, tint.g, tint.b, int(255 * icon_opacity))
-    rl.draw_texture_ex(button_img, button_pos, 0.0, 1.0, tint)
+      if button_img is self._flag_img:
+        tint = Colors.ICON_PRESSED if flag_pressed else Colors.ICON
+      rl.draw_texture_ex(button_img, button_pos, 0.0, 1.0, nord.alpha(tint, int(255 * icon_opacity)))
 
     # Microphone button
     if self._recording_audio:
@@ -445,6 +437,13 @@ class SidebarCP(Widget, SidebarSP):
       rl.draw_rectangle_rounded(self._mic_indicator_rect, 1, 10, bg_color)
       rl.draw_texture_ex(self._mic_img, rl.Vector2(self._mic_indicator_rect.x + (self._mic_indicator_rect.width - self._mic_img.width) / 2,
                          self._mic_indicator_rect.y + (self._mic_indicator_rect.height - self._mic_img.height) / 2), 0.0, 1.0, Colors.TEXT)
+
+  @staticmethod
+  def _draw_cloud(rect: rl.Rectangle):
+    base = rl.Rectangle(rect.x, rect.y + 86, rect.width, 64)
+    rl.draw_rectangle_rounded(base, 1.0, 20, Colors.CLOUD)
+    for x, y, radius in CLOUD_PUFFS:
+      rl.draw_circle_v(rl.Vector2(rect.x + x, rect.y + y), radius, Colors.CLOUD)
 
   def _draw_network_indicator(self, rect: rl.Rectangle):
     if not ui_state.sidebar_show_network:
