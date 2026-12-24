@@ -58,7 +58,8 @@ CONSTANTS = (
   (prime.PrimeWidget, {"PRIME_BG_COLOR": nord.SURFACE}),
   (offroad_alerts.AlertColors, {
     "HIGH_SEVERITY": nord.NORD11,
-    "LOW_SEVERITY": nord.CONTROL,
+    "LOW_SEVERITY": nord.NORD13,
+    "CARD": nord.CONTROL,
     "BACKGROUND": nord.SURFACE,
     "BUTTON": nord.NORD4,
     "BUTTON_PRESSED": nord.TEXT_MUTED,
