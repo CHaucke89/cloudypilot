@@ -7,7 +7,7 @@ from openpilot.common.basedir import BASEDIR
 from openpilot.common.git import get_branch, get_short_branch
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.ui.cloudypilot.widgets.card import (BUTTON_FONT_SIZE, BUTTON_HEIGHT, BUTTON_SPACING, CARD_COLOR, CARD_PADDING, ROW_SPACING,
-                                                              RedButton, YellowButton, render_divider, render_row)
+                                                              confirm, render_divider, render_row)
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.widgets import Widget
@@ -45,13 +45,20 @@ class SoftwareWidget(Widget):
                                  font_size=BUTTON_FONT_SIZE, button_style=ButtonStyle.NORMAL)
     self._check_button = Button(lambda: tr("Checking...") if self._checking else tr("Check"),
                                 self._start_check, font_size=BUTTON_FONT_SIZE, button_style=ButtonStyle.NORMAL)
-    self._hard_button = RedButton(lambda: tr("Updating...") if self._updating else tr("Hard Update"),
-                                     lambda: self._start_update(HARD_UPDATE_COMMANDS), font_size=BUTTON_FONT_SIZE, button_style=ButtonStyle.NORMAL)
-    self._soft_button = YellowButton(lambda: tr("Updating...") if self._updating else tr("Soft Update"),
-                                     lambda: self._start_update(SOFT_UPDATE_COMMANDS), font_size=BUTTON_FONT_SIZE, button_style=ButtonStyle.NORMAL)
+    self._hard_button = Button(lambda: tr("Updating...") if self._updating else tr("Hard Update"),
+                               self._confirm_hard_update, font_size=BUTTON_FONT_SIZE, button_style=ButtonStyle.NORMAL)
+    self._soft_button = Button(lambda: tr("Updating...") if self._updating else tr("Soft Update"),
+                               self._confirm_soft_update, font_size=BUTTON_FONT_SIZE, button_style=ButtonStyle.NORMAL)
 
   def set_open_software_callback(self, callback):
     self._open_software_callback = callback
+
+  def _confirm_soft_update(self):
+    confirm(tr("Are you sure you want to soft update?"), tr("Soft Update"), lambda: self._start_update(SOFT_UPDATE_COMMANDS))
+
+  def _confirm_hard_update(self):
+    confirm(tr("Are you sure you want to hard update? This discards local changes."), tr("Hard Update"),
+            lambda: self._start_update(HARD_UPDATE_COMMANDS), danger=True)
 
   def _start_update(self, commands):
     if self._updating:

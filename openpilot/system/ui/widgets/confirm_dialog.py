@@ -19,14 +19,15 @@ TEXT_COLOR = rl.Color(201, 201, 201, 255)
 
 
 class ConfirmDialog(Widget):
-  def __init__(self, text: str, confirm_text: str, cancel_text: str | None = None, rich: bool = False, callback: Callable[[DialogResult], None] | None = None):
+  def __init__(self, text: str, confirm_text: str, cancel_text: str | None = None, rich: bool = False, callback: Callable[[DialogResult], None] | None = None,
+               confirm_style: ButtonStyle = ButtonStyle.PRIMARY):
     super().__init__()
     if cancel_text is None:
       cancel_text = tr("Cancel")
     self._label = Label(text, 70, FontWeight.BOLD, text_color=TEXT_COLOR)
     self._html_renderer = HtmlRenderer(text=text, text_size={ElementType.P: 50}, center_text=True)
     self._cancel_button = Button(cancel_text, self._cancel_button_callback)
-    self._confirm_button = Button(confirm_text, self._confirm_button_callback, button_style=ButtonStyle.PRIMARY)
+    self._confirm_button = Button(confirm_text, self._confirm_button_callback, button_style=confirm_style)
     self._rich = rich
     self._callback = callback
     self._cancel_text = cancel_text
