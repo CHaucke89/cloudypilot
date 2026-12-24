@@ -50,9 +50,15 @@ CONSTANTS = (
   }),
 )
 
-# Colors that signal engagement or an alert's urgency keep their full saturation so they stay readable at a glance
+# Prompt and critical alerts keep their full saturation so they stay readable at a glance
 TABLES: tuple[tuple[dict, dict], ...] = (
-  (augmented_road_view.BORDER_COLORS, {UIStatus.DISENGAGED: nord.NORD1}),
+  (augmented_road_view.BORDER_COLORS, {
+    UIStatus.DISENGAGED: nord.NORD1,
+    UIStatus.OVERRIDE: nord.NORD9,
+    UIStatus.ENGAGED: nord.DEEP_RED,
+    UIStatus.LAT_ONLY: nord.NORD12,
+    UIStatus.LONG_ONLY: nord.NORD13,
+  }),
   (alert_renderer.ALERT_COLORS, {AlertStatus.normal: nord.alpha(nord.NORD0, 0xF1)}),
 )
 
