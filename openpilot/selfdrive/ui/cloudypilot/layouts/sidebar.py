@@ -38,7 +38,9 @@ TILE_SLIDE_RATE = 0.3
 
 SETTINGS_BTN = rl.Rectangle(50, 35, 200, 117)
 HOME_BTN = rl.Rectangle(60, 860, 180, 180)
-CLOUD_PUFFS = ((58, 84, 36), (108, 72, 48))  # x, y, radius within HOME_BTN
+CLOUD_BASE = (-90, -1, 180, 64)  # x, y, width, height from the cloud's center
+CLOUD_PUFFS = ((-32, -3, 36), (18, -15, 48))  # x, y, radius from the cloud's center
+BOOKMARK_CLOUD_SCALE = 0.62
 
 ThermalStatus = log.DeviceState.ThermalStatus
 NetworkType = log.DeviceState.NetworkType
@@ -122,7 +124,6 @@ class SidebarCP(Widget, SidebarSP):
     self._tiles_start_y = 0.0
     self._tiles_spacing = 0.0
 
-    self._flag_img = gui_app.texture("images/button_flag.png", HOME_BTN.width, HOME_BTN.height)
     self._settings_img = gui_app.texture("icons/settings.png", SETTINGS_ICON_SIZE, SETTINGS_ICON_SIZE)
     self._mic_img = gui_app.texture("icons/microphone.png", 30, 30)
     self._mic_indicator_rect = rl.Rectangle(0, 0, 0, 0)
@@ -416,16 +417,17 @@ class SidebarCP(Widget, SidebarSP):
                           settings_bg.y + (settings_bg.height - self._settings_img.height) / 2)
     rl.draw_texture_ex(self._settings_img, icon_pos, 0.0, 1.0, Colors.ICON)
 
-    # Cloud/Flag button
-    if not ui_state.started and ui_state.chestnut_state == ChestnutState.DISCONNECTED:
-      self._draw_cloud(HOME_BTN)
+    # Cloud logo, which becomes the bookmark button while driving
+    center = rl.Vector2(HOME_BTN.x + HOME_BTN.width / 2, HOME_BTN.y + HOME_BTN.height / 2)
+    if ui_state.chestnut_state != ChestnutState.DISCONNECTED:
+      icon, icon_pos, opacity = SidebarSP._get_home_icon(self, self._chestnut_default_img)
+      rl.draw_texture_ex(icon, icon_pos, 0.0, 1.0, nord.alpha(rl.WHITE, int(255 * opacity)))
+    elif ui_state.started:
+      pressed = mouse_down and rl.check_collision_point_rec(mouse_pos, HOME_BTN)
+      rl.draw_circle_v(center, HOME_BTN.width / 2, Colors.ICON_PRESSED if pressed else Colors.ICON)
+      self._draw_cloud(center, BOOKMARK_CLOUD_SCALE, nord.BACKGROUND)
     else:
-      button_img, button_pos, icon_opacity = SidebarSP._get_home_icon(self, self._flag_img)
-      flag_pressed = mouse_down and rl.check_collision_point_rec(mouse_pos, HOME_BTN)
-      tint = rl.WHITE
-      if button_img is self._flag_img:
-        tint = Colors.ICON_PRESSED if flag_pressed else Colors.ICON
-      rl.draw_texture_ex(button_img, button_pos, 0.0, 1.0, nord.alpha(tint, int(255 * icon_opacity)))
+      self._draw_cloud(center, 1.0, Colors.CLOUD)
 
     # Microphone button
     if self._recording_audio:
@@ -439,11 +441,12 @@ class SidebarCP(Widget, SidebarSP):
                          self._mic_indicator_rect.y + (self._mic_indicator_rect.height - self._mic_img.height) / 2), 0.0, 1.0, Colors.TEXT)
 
   @staticmethod
-  def _draw_cloud(rect: rl.Rectangle):
-    base = rl.Rectangle(rect.x, rect.y + 86, rect.width, 64)
-    rl.draw_rectangle_rounded(base, 1.0, 20, Colors.CLOUD)
-    for x, y, radius in CLOUD_PUFFS:
-      rl.draw_circle_v(rl.Vector2(rect.x + x, rect.y + y), radius, Colors.CLOUD)
+  def _draw_cloud(center: rl.Vector2, scale: float, color: rl.Color):
+    x, y, width, height = (v * scale for v in CLOUD_BASE)
+    rl.draw_rectangle_rounded(rl.Rectangle(center.x + x, center.y + y, width, height), 1.0, 20, color)
+    for puff in CLOUD_PUFFS:
+      x, y, radius = (v * scale for v in puff)
+      rl.draw_circle_v(rl.Vector2(center.x + x, center.y + y), radius, color)
 
   def _draw_network_indicator(self, rect: rl.Rectangle):
     if not ui_state.sidebar_show_network:
