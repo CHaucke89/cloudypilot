@@ -46,7 +46,7 @@ The home screen is a dashboard:
 - **Status** reads "Ready to drive", or names what's in the way: offroad alerts, no panda, a hot device, Always Offroad, or cloudypilot being off. Tap it to open the alerts when there are any.
 - **Power button** opens **Soft Reboot**, **Reboot**, and **Power Off**.
 - **Driving Model** shows the current driving model. Tap it to open the Models panel.
-- **Software** shows the update status and current branch. Tap it for its options: **Check for Updates** fetches the remote and enables **Soft Update** if the branch can fast-forward, or **Hard Update** if it was force-pushed. **Soft Update** pulls the latest changes and soft reboots; **Hard Update** hard-resets to the remote branch before rebooting. **Change Branch** opens the Software panel.
+- **Software** shows the same update status and target branch as the Software panel. Tap it for its options: **Check for Updates** asks the updater to look for a new version and becomes **Download Update** when there is one, **Install Update** reboots into a downloaded update and discards local changes, and **Change Branch** opens the Software panel.
 - **Quick toggles** are tiles that fill with color while they're on. Always Offroad is always there, next to up to three others: cloudypilot, Remote UI, and ICBM (Intelligent Cruise Button Management, when the car supports it) by default. Which ones appear can be changed in the **Personalize** panel (more info below).
 
 Until the device is paired, the pairing prompt takes the place of the quick toggles.
