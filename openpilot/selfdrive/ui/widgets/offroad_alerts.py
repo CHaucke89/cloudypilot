@@ -18,6 +18,7 @@ from openpilot.selfdrive.selfdrived.alertmanager import OFFROAD_ALERTS
 class AlertColors:
   HIGH_SEVERITY = rl.Color(226, 44, 44, 255)
   LOW_SEVERITY = rl.Color(41, 41, 41, 255)
+  CARD = rl.Color(41, 41, 41, 255)
   BACKGROUND = rl.Color(57, 57, 57, 255)
   BUTTON = rl.WHITE
   BUTTON_PRESSED = rl.Color(200, 200, 200, 255)
@@ -36,6 +37,7 @@ class AlertConstants:
   ALERT_HEIGHT = 120
   ALERT_SPACING = 10
   ALERT_INSET = 60
+  STRIP_WIDTH = 12
 
 
 @dataclass
@@ -156,12 +158,7 @@ class AbstractAlert(Widget, ABC):
     content_bounds = rl.Rectangle(0, 0, self.scroll_panel_rect.width, content_total_height)
     scroll_offset = self.scroll_panel.update(self.scroll_panel_rect, content_bounds)
 
-    rl.begin_scissor_mode(
-      int(self.scroll_panel_rect.x),
-      int(self.scroll_panel_rect.y),
-      int(self.scroll_panel_rect.width),
-      int(self.scroll_panel_rect.height),
-    )
+    self._begin_clip(self.scroll_panel_rect)
 
     content_rect_with_scroll = rl.Rectangle(
       self.scroll_panel_rect.x,
@@ -172,6 +169,10 @@ class AbstractAlert(Widget, ABC):
 
     self._render_content(content_rect_with_scroll)
     rl.end_scissor_mode()
+
+  @staticmethod
+  def _begin_clip(rect: rl.Rectangle):
+    rl.begin_scissor_mode(int(rect.x), int(rect.y), int(rect.width), int(rect.height))
 
   @abstractmethod
   def _render_content(self, content_rect: rl.Rectangle):
@@ -276,7 +277,7 @@ class OffroadAlert(AbstractAlert):
       if not alert_data.visible:
         continue
 
-      bg_color = AlertColors.HIGH_SEVERITY if alert_data.severity > 0 else AlertColors.LOW_SEVERITY
+      strip_color = AlertColors.HIGH_SEVERITY if alert_data.severity > 0 else AlertColors.LOW_SEVERITY
       text_width = int(content_rect.width - (AlertConstants.ALERT_INSET * 2))
       wrapped_lines = wrap_text(font, alert_data.text, AlertConstants.FONT_SIZE, text_width)
       line_count = len(wrapped_lines)
@@ -291,7 +292,13 @@ class OffroadAlert(AbstractAlert):
       )
 
       roundness = AlertConstants.BORDER_RADIUS / min(alert_rect.height, alert_rect.width)
-      rl.draw_rectangle_rounded(alert_rect, roundness, 10, bg_color)
+      rl.draw_rectangle_rounded(alert_rect, roundness, 10, AlertColors.CARD)
+
+      # Scissors don't nest: narrow the scroll area's clip to the strip, then put it back
+      strip_rect = rl.Rectangle(alert_rect.x, alert_rect.y, AlertConstants.STRIP_WIDTH, alert_rect.height)
+      self._begin_clip(rl.get_collision_rec(strip_rect, self.scroll_panel_rect))
+      rl.draw_rectangle_rounded(alert_rect, roundness, 10, strip_color)
+      self._begin_clip(self.scroll_panel_rect)
 
       text_x = alert_rect.x + AlertConstants.ALERT_INSET
       text_y = alert_rect.y + AlertConstants.ALERT_INSET
