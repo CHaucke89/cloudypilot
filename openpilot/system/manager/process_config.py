@@ -9,6 +9,7 @@ from openpilot.common.hardware import PC, COMMA_HARDWARE
 from openpilot.system.manager.process import PythonProcess, NativeProcess, DaemonProcess
 from openpilot.common.hardware.hw import Paths
 
+from openpilot.cloudypilot.system.bluetooth.controllers import session_wanted as controller_session_wanted
 from openpilot.sunnypilot.mapd.mapd_manager import MAPD_PATH
 
 from openpilot.sunnypilot.models.helpers import get_active_model_runner
@@ -106,7 +107,7 @@ def bluetooth_ready(started: bool, params: Params, CP: car.CarParams) -> bool:
     return params.get_bool("BluetoothEnabled")
   window = params.get("SunnylinkLocalConnectPhoneWindow") or {}
   return (bool(params.get("SunnylinkLocalBleGrants")) or params.get("SunnylinkLocalConnectPhoneRequest") is not None or
-          window.get("state", "closed") != "closed")
+          window.get("state", "closed") != "closed" or controller_session_wanted(params))
 
 def uploader_ready(started: bool, params: Params, CP: car.CarParams) -> bool:
   if not params.get_bool("OnroadUploads"):
