@@ -1,11 +1,13 @@
+/* Nord, except the light mode chart colors: Nord's accents are too alike there to tell lines apart */
 :root {
   color-scheme: light dark;
-  --page: #f9f9f9;
+  --page: #eceff4;
   --surface: #ffffff;
-  --text: #191919;
-  --muted: #666666;
-  --grid: #e7e7e7;
-  --axis: #c2c2c2;
+  --control: #e5e9f0;
+  --text: #2e3440;
+  --muted: #4c566a;
+  --grid: #e5e9f0;
+  --axis: #b8c0cf;
   --requested: #257de0;
   --sent: #f47230;
   --actual: #00b894;
@@ -16,25 +18,29 @@
   --critical: #dc3c3d;
   --warning: #fbb315;
   --serious: #f18a59;
-  --driver: #666666;
+  --driver: #4c566a;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --page: #0b0b0b;
-    --surface: #191919;
-    --text: #efefef;
-    --muted: #9c9c9c;
-    --grid: #303030;
-    --axis: #474747;
-    --requested: #338ced;
-    --sent: #e76624;
-    --actual: #00a888;
-    --single: #338ced;
-    --engaged: #338ced;
-    --steering-only: #1757ac;
-    --cruise-only: #7a7a7a;
-    --driver: #9c9c9c;
+    --page: #2e3440;
+    --surface: #3b4252;
+    --control: #4c566a;
+    --text: #eceff4;
+    --muted: #aeb4bf;
+    --grid: #4c566a;
+    --axis: #7b8494;
+    --requested: #88c0d0;
+    --sent: #d08770;
+    --actual: #ebcb8b;
+    --single: #88c0d0;
+    --engaged: #88c0d0;
+    --steering-only: #5e81ac;
+    --cruise-only: #aeb4bf;
+    --critical: #d57b84;
+    --warning: #ebcb8b;
+    --serious: #d08770;
+    --driver: #aeb4bf;
   }
 }
 
@@ -82,8 +88,8 @@ a {
 button {
   font: inherit;
   color: inherit;
-  background: var(--surface);
-  border: 1px solid var(--axis);
+  background: var(--control);
+  border: 0;
   border-radius: 8px;
   min-height: 40px;
   padding: 6px 12px;
@@ -92,7 +98,6 @@ button {
 
 button[aria-pressed="true"] {
   background: var(--text);
-  border-color: var(--text);
   color: var(--page);
 }
 
