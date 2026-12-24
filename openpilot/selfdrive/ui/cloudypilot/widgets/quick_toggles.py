@@ -100,9 +100,14 @@ class QuickTogglesWidget(Widget):
       toggle.set_enabled(available)
       toggle.set_state(available and ui_state.params.get_bool(qt.param))
 
-      label = qt.label() if available else f"{qt.label()} ({tr('Unavailable')})"
-      gui_label(rl.Rectangle(x, y, w - style.TOGGLE_WIDTH - ROW_SPACING, ROW_HEIGHT), label, LABEL_FONT_SIZE,
-                nord.TEXT if available else nord.TEXT_DISABLED)
+      label_w = w - style.TOGGLE_WIDTH - ROW_SPACING
+      if available:
+        gui_label(rl.Rectangle(x, y, label_w, ROW_HEIGHT), qt.label(), LABEL_FONT_SIZE, nord.TEXT)
+      else:
+        text_y = y + (ROW_HEIGHT - LABEL_FONT_SIZE - TEXT_SPACING - VALUE_FONT_SIZE) / 2
+        gui_label(rl.Rectangle(x, text_y, label_w, LABEL_FONT_SIZE), qt.label(), LABEL_FONT_SIZE, nord.TEXT_DISABLED)
+        gui_label(rl.Rectangle(x, text_y + LABEL_FONT_SIZE + TEXT_SPACING, label_w, VALUE_FONT_SIZE), tr("Unavailable"),
+                  VALUE_FONT_SIZE, nord.TEXT_DISABLED)
       toggle.render(rl.Rectangle(x + w - style.TOGGLE_WIDTH, y + (ROW_HEIGHT - style.TOGGLE_BG_HEIGHT + style.ITEM_PADDING) / 2,
                                  style.TOGGLE_WIDTH, style.TOGGLE_HEIGHT))
       y += ROW_HEIGHT
