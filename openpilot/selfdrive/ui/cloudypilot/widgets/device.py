@@ -1,22 +1,16 @@
 import raylib_nb as rl
 from openpilot.selfdrive.ui.cloudypilot.widgets.card import (BUTTON_FONT_SIZE, BUTTON_HEIGHT, BUTTON_SPACING, CARD_COLOR, CARD_PADDING, ROW_SPACING,
-                                                              OrangeButton, YellowButton, render_divider, render_row)
+                                                              confirm, render_divider, render_row)
 from openpilot.selfdrive.ui.ui_state import ui_state
-from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.lib.multilang import tr
-from openpilot.system.ui.widgets import DialogResult, Widget
+from openpilot.system.ui.widgets import Widget
 from openpilot.system.ui.widgets.button import Button, ButtonStyle
-from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog
 
 OFFROAD_BUTTON_WIDTH = 220
 
 
-def _confirm_param(prompt: str, confirm_text: str, param: str):
-  def on_result(result: DialogResult):
-    if result == DialogResult.CONFIRM:
-      ui_state.params.put_bool(param, True, block=True)
-
-  gui_app.push_widget(ConfirmDialog(prompt, confirm_text, callback=on_result))
+def _confirm_param(prompt: str, confirm_text: str, param: str, danger: bool = False):
+  confirm(prompt, confirm_text, lambda: ui_state.params.put_bool(param, True, block=True), danger)
 
 
 class DeviceWidget(Widget):
@@ -26,15 +20,15 @@ class DeviceWidget(Widget):
                                         font_size=BUTTON_FONT_SIZE, button_style=ButtonStyle.NORMAL)
     self._exit_offroad_button = Button(lambda: tr("Exit"), lambda: ui_state.params.put_bool("OffroadMode", False),
                                        font_size=BUTTON_FONT_SIZE, button_style=ButtonStyle.DANGER)
-    self._soft_reboot_button = YellowButton(lambda: tr("Soft Reboot"),
-                                            lambda: _confirm_param(tr("Are you sure you want to soft reboot?"), tr("Soft Reboot"), "DoSoftReboot"),
-                                            font_size=BUTTON_FONT_SIZE, button_style=ButtonStyle.NORMAL)
-    self._reboot_button = OrangeButton(lambda: tr("Reboot"),
-                                       lambda: _confirm_param(tr("Are you sure you want to reboot?"), tr("Reboot"), "DoReboot"),
-                                       font_size=BUTTON_FONT_SIZE, button_style=ButtonStyle.NORMAL)
+    self._soft_reboot_button = Button(lambda: tr("Soft Reboot"),
+                                      lambda: _confirm_param(tr("Are you sure you want to soft reboot?"), tr("Soft Reboot"), "DoSoftReboot"),
+                                      font_size=BUTTON_FONT_SIZE, button_style=ButtonStyle.NORMAL)
+    self._reboot_button = Button(lambda: tr("Reboot"),
+                                 lambda: _confirm_param(tr("Are you sure you want to reboot?"), tr("Reboot"), "DoReboot"),
+                                 font_size=BUTTON_FONT_SIZE, button_style=ButtonStyle.NORMAL)
     self._power_off_button = Button(lambda: tr("Power Off"),
-                                    lambda: _confirm_param(tr("Are you sure you want to power off?"), tr("Power Off"), "DoShutdown"),
-                                    font_size=BUTTON_FONT_SIZE, button_style=ButtonStyle.DANGER)
+                                    lambda: _confirm_param(tr("Are you sure you want to power off?"), tr("Power Off"), "DoShutdown", danger=True),
+                                    font_size=BUTTON_FONT_SIZE, button_style=ButtonStyle.NORMAL)
 
   def _render(self, rect: rl.Rectangle):
     rl.draw_rectangle_rounded(rect, 0.04, 20, CARD_COLOR)

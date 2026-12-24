@@ -24,6 +24,15 @@ class SettingsLayoutCP(SP.SettingsLayoutSP):
 
     self._panels.pop(PanelType.FIREHOSE, None)
 
+    icon_overrides = {
+      PanelType.NETWORK: "icons/wifi_strength_full.png",
+      PanelType.SUNNYLINK: "icons/network.png",
+    }
+
+    for panel_type, icon in icon_overrides.items():
+      panel_info = self._panels[panel_type]
+      self._panels[panel_type] = SP.PanelInfo(panel_info.name, panel_info.instance, icon=icon)
+
     panel_overrides = {
       PanelType.DEVICE: DeviceLayoutCP,
       PanelType.DEVELOPER: DeveloperLayoutCP,

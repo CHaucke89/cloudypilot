@@ -1,10 +1,12 @@
+from collections.abc import Callable
+
 import raylib_nb as rl
 from openpilot.system.ui.cloudypilot.lib import nord
-from openpilot.system.ui.lib.application import FontWeight
-from openpilot.system.ui.widgets.button import Button
+from openpilot.system.ui.lib.application import gui_app, FontWeight
+from openpilot.system.ui.widgets import DialogResult
+from openpilot.system.ui.widgets.button import Button, ButtonStyle
+from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog
 from openpilot.system.ui.widgets.label import gui_label
-
-DISABLED_FADE = 0.6
 
 CARD_COLOR = nord.SURFACE
 DIVIDER_COLOR = nord.DIVIDER
@@ -20,30 +22,13 @@ ROW_BUTTON_WIDTH = 300
 BUTTON_FONT_SIZE = 44
 
 
-class ColorButton(Button):
-  COLOR: rl.Color
-  TEXT_COLOR = nord.TEXT_INK
+def confirm(prompt: str, confirm_text: str, on_confirm: Callable[[], None], danger: bool = False):
+  def on_result(result: DialogResult):
+    if result == DialogResult.CONFIRM:
+      on_confirm()
 
-  def _update_state(self):
-    super()._update_state()
-    if not self.enabled:
-      self._background_color = nord.mix(self.COLOR, CARD_COLOR, DISABLED_FADE)
-    else:
-      self._background_color = nord.mix(self.COLOR, nord.NORD0, 0.2) if self.is_pressed else self.COLOR
-    self._label.set_text_color(self.TEXT_COLOR)
-
-
-class YellowButton(ColorButton):
-  COLOR = nord.NORD13
-
-
-class OrangeButton(ColorButton):
-  COLOR = nord.NORD12
-
-
-class RedButton(ColorButton):
-  COLOR = nord.NORD11
-  TEXT_COLOR = nord.TEXT
+  gui_app.push_widget(ConfirmDialog(prompt, confirm_text, callback=on_result,
+                                    confirm_style=ButtonStyle.DANGER if danger else ButtonStyle.PRIMARY))
 
 
 def render_row(x: float, y: float, w: float, header: str, value: str, button: Button, button_w: float = ROW_BUTTON_WIDTH) -> float:
