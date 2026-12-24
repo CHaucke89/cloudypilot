@@ -25,7 +25,7 @@ ALERT_MERGE_S = 1.0
 MAX_ERRORS_PER_SEGMENT = 100
 MAX_MESSAGE_CHARS = 400
 MAX_TRACEBACK_CHARS = 4000
-HIDDEN_ERROR_SOURCES = ("athenad.py:",)
+HIDDEN_ERROR_SOURCES = ("athenad.py:", "isotp_parallel_query.py:", "prime_state.py:")
 
 Summary = dict[str, Any]
 
