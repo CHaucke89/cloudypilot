@@ -34,26 +34,28 @@ cloudypilot's master branch can be installed using the following URL: `installer
 
 - Add a **Soft Reboot** button to the Device panel and support `sudo systemctl restart comma` without triggering the hardware-reset prompt. Standard hardware reboot behavior is preserved.
 - Reset configurable options to their defaults by tapping the current value.
-- Rework the home screen into cards for the active model, software updates, device power controls, and quick toggles (more info below).
+- Rework the home screen into a dashboard with a clock, device status, the driving model, software updates, power controls, and quick toggles (more info below).
 - Customize and reorder the sidebar, and choose the home screen quick toggles, from the new **Personalize** settings panel (more info below).
 - Stream and interact with the device remotely with the built-in Remote UI streamer (more info below).
 
 ## Home screen
 
-The home screen is split into four cards:
+The home screen is a dashboard:
 
-- **Active Model** shows the current driving model, with a shortcut to the Models panel.
-- **Software** shows the current branch, with a shortcut to the Software panel, and an **Instant Update** row. **Check** fetches the remote and enables **Soft Update** if the branch can fast-forward, or **Hard Update** if it was force-pushed. **Soft Update** pulls the latest changes and soft reboots; **Hard Update** hard-resets to the remote branch before rebooting.
-- **Device** holds Always Offroad Mode plus **Soft Reboot**, **Reboot**, and **Power Off** buttons.
-- **Quick Toggles** turns up to three settings on or off without opening Settings. It shows Enable cloudypilot, Remote UI, and ICBM (Intelligent Cruise Button Management, when the car supports it) by default, and which toggles appear can be changed in the **Personalize** panel (more info below).
+- **Clock** shows the time and date. The time zone is set in the **Personalize** panel, and metric units switch it to 24-hour time.
+- **Status** reads "Ready to drive", or names what's in the way: offroad alerts, no panda, a hot device, Always Offroad, or cloudypilot being off. Tap it to open the alerts when there are any.
+- **Power button** opens **Soft Reboot**, **Reboot**, and **Power Off**.
+- **Driving Model** shows the current driving model. Tap it to open the Models panel.
+- **Software** shows the update status and current branch. Tap it for its options: **Check for Updates** fetches the remote and enables **Soft Update** if the branch can fast-forward, or **Hard Update** if it was force-pushed. **Soft Update** pulls the latest changes and soft reboots; **Hard Update** hard-resets to the remote branch before rebooting. **Change Branch** opens the Software panel.
+- **Quick toggles** are tiles that fill with color while they're on. Always Offroad is always there, next to up to three others: cloudypilot, Remote UI, and ICBM (Intelligent Cruise Button Management, when the car supports it) by default. Which ones appear can be changed in the **Personalize** panel (more info below).
 
-Until the device is paired, the pairing prompt takes the place of the Device and Quick Toggles cards.
+Until the device is paired, the pairing prompt takes the place of the quick toggles.
 
 ## Personalize the sidebar and quick toggles
 
-The **Personalize** panel in Settings controls which status tiles appear in the sidebar. The network indicator can be shown or hidden, and can show the device's IP address in place of "Wi-Fi" when connected to Wi-Fi. Up to four of the following tiles can be enabled at once:
+The **Personalize** panel in Settings controls which status tiles appear in the sidebar. The network indicator can be shown or hidden, and can show the device's IP address in place of the signal strength when connected to Wi-Fi. Up to four of the following tiles can be enabled at once:
 
-- **Temperature**, shown as GOOD/HIGH or, optionally, in degrees
+- **Temperature**, shown as Good/High or, optionally, in degrees
 - **Vehicle** (panda connection)
 - **Connect** (comma connect/konik stable status)
 - **sunnylink**
@@ -74,9 +76,9 @@ To reorder the tiles, hold one for half a second while parked until it lifts, th
 
 ### Quick Toggles
 
-The **Personalize** panel also controls which toggles appear in the home screen's Quick Toggles card. Up to three of the following can be shown at once:
+The **Personalize** panel also controls which quick toggles appear on the home screen. Up to three of the following can be shown at once:
 
-- **Enable cloudypilot**
+- **cloudypilot**
 - **Remote UI**
 - **ICBM** (Intelligent Cruise Button Management)
 - **MADS** (Modular Assistive Driving System)
@@ -92,7 +94,7 @@ Once three are on, the rest are disabled until one is turned off. Toggles that d
 
 ## Remote UI Stream
 
-cloudypilot incorporates the [raylib implementation of the openpilot remote UI streamer](https://github.com/CHaucke89/op-remote-ui). The server is controlled by the `Remote UI` toggle in Developer settings or the Quick Toggles card on the home screen,
+cloudypilot incorporates the [raylib implementation of the openpilot remote UI streamer](https://github.com/CHaucke89/op-remote-ui). The server is controlled by the `Remote UI` toggle in Developer settings or its tile on the home screen,
 and runs alongside the other openpilot/sunnypilot/cloudypilot processes. Verify it's running by connecting to the device through SSH and attaching to the comma tmux session with `tmux a`.
 
 Make sure you're connected to the same Wifi network as the device and head to `http://<device-ip>:8081` in your browser to view and interact with the comma device remotely. Its output appears in the comma tmux session along with the other processes.

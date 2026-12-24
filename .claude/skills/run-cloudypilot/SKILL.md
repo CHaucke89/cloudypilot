@@ -85,7 +85,7 @@ tmux send-keys -t ui 'quit' Enter
 | `quit` | finish queued input, then exit |
 
 Flags: `--param KEY=VALUE` (repeatable, set before the UI starts), `--onboarding` (keep the
-terms/training screens), `--prime N` (default 0 shows the Device/Quick Toggles home cards),
+terms/training screens), `--prime N` (default 0 shows the quick toggle tiles on home),
 `--no-fake` (no fake device messages), `--remote` (see below).
 
 Typical loop: `ss`, look at the image, `tree` to get exact centers, `tap`, `ss` again, and

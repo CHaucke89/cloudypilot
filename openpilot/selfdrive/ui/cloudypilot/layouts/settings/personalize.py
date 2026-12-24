@@ -1,9 +1,13 @@
 from collections.abc import Callable
 from openpilot.selfdrive.ui.cloudypilot.layouts.sidebar import MAX_TILES
+from openpilot.selfdrive.ui.cloudypilot.widgets.clock import TIME_ZONES
 from openpilot.selfdrive.ui.cloudypilot.widgets.quick_toggles import MAX_QUICK_TOGGLES, QUICK_TOGGLES
+from openpilot.selfdrive.ui.ui_state import ui_state
+from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.lib.multilang import tr
-from openpilot.system.ui.sunnypilot.widgets.list_view import ListItemSP, toggle_item_sp
-from openpilot.system.ui.widgets import Widget
+from openpilot.system.ui.sunnypilot.widgets.list_view import ListItemSP, button_item_sp, toggle_item_sp
+from openpilot.system.ui.widgets import DialogResult, Widget
+from openpilot.system.ui.widgets.option_dialog import MultiOptionDialog
 from openpilot.system.ui.widgets.scroller_tici import Scroller
 
 
@@ -34,6 +38,13 @@ class PersonalizeLayout(Widget):
     self._scroller = Scroller(items, line_separator=True, spacing=0)
 
   def _initialize_items(self):
+    self._time_zone = button_item_sp(
+      title=lambda: tr("Time Zone"),
+      button_text=lambda: tr("CHANGE"),
+      description=lambda: tr("The time zone for the home screen clock. The clock uses 24-hour time while metric units are on."),
+      callback=self._select_time_zone,
+    )
+
     network = toggle_item_sp(
       title=lambda: tr("Sidebar: Network"),
       description=lambda: tr("Show the signal strength and connection type in the sidebar."),
@@ -41,7 +52,7 @@ class PersonalizeLayout(Widget):
     )
     network_ip = toggle_item_sp(
       title=lambda: tr("Sidebar: Network IP Address"),
-      description=lambda: tr("Show the device's IP address instead of Wi-Fi when connected to Wi-Fi."),
+      description=lambda: tr("Show the device's IP address instead of the signal strength when connected to Wi-Fi."),
       param="SidebarNetworkIP",
       enabled=lambda: network.action_item.get_state(),
     )
@@ -70,18 +81,31 @@ class PersonalizeLayout(Widget):
     temp = tiles.items[0]
     temp_degrees = toggle_item_sp(
       title=lambda: tr("Sidebar: Temperature in Degrees"),
-      description=lambda: tr("Show the device temperature in degrees instead of GOOD or HIGH."),
+      description=lambda: tr("Show the device temperature in degrees instead of Good or High."),
       param="SidebarTempDegrees",
       enabled=lambda: temp.action_item.get_state(),
     )
 
-    quick_toggles = CappedToggleGroup(MAX_QUICK_TOGGLES, lambda: tr("The Quick Toggles card fits {} toggles. Turn one off to show this one.")
+    quick_toggles = CappedToggleGroup(MAX_QUICK_TOGGLES, lambda: tr("The home screen fits {} quick toggles. Turn one off to show this one.")
                                       .format(MAX_QUICK_TOGGLES))
     for qt in QUICK_TOGGLES:
       quick_toggles.add(qt.show_param, lambda qt=qt: tr("Quick Toggle: {}").format(qt.label()),
-                        lambda qt=qt: tr("Show {} on the home screen's Quick Toggles card.").format(qt.name()))
+                        lambda qt=qt: tr("Show a tile for {} on the home screen.").format(qt.name()))
 
-    return [reorder, network, network_ip, temp, temp_degrees, *tiles.items[1:], *quick_toggles.items]
+    return [self._time_zone, reorder, network, network_ip, temp, temp_degrees, *tiles.items[1:], *quick_toggles.items]
+
+  @staticmethod
+  def _select_time_zone():
+    def on_result(result: DialogResult):
+      if result == DialogResult.CONFIRM:
+        ui_state.time_zone = next(zone for zone, name in TIME_ZONES.items() if name == dialog.selection)
+        ui_state.params.put("TimeZone", ui_state.time_zone)
+
+    dialog = MultiOptionDialog(tr("Time Zone"), list(TIME_ZONES.values()), TIME_ZONES.get(ui_state.time_zone, ""), callback=on_result)
+    gui_app.push_widget(dialog)
+
+  def _update_state(self):
+    self._time_zone.action_item.set_value(TIME_ZONES.get(ui_state.time_zone, ui_state.time_zone))
 
   def _render(self, rect):
     self._scroller.render(rect)
