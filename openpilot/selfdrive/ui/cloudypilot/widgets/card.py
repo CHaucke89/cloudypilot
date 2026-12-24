@@ -106,10 +106,10 @@ class ActionSheet(Widget):
       gui_app.pop_widget()
 
   def _render(self, rect: rl.Rectangle):
-    subtitle = self._subtitle()
+    subtitle_lines = self._subtitle().splitlines()
     title_h = SHEET_TITLE_FONT_SIZE * FONT_SCALE
-    subtitle_h = SHEET_SUBTITLE_FONT_SIZE * FONT_SCALE if subtitle else 0
-    height = 2 * SHEET_PADDING + title_h + subtitle_h + len(self._rows) * (SHEET_SPACING + SHEET_BUTTON_HEIGHT)
+    subtitle_h = SHEET_SUBTITLE_FONT_SIZE * FONT_SCALE
+    height = 2 * SHEET_PADDING + title_h + len(subtitle_lines) * subtitle_h + len(self._rows) * (SHEET_SPACING + SHEET_BUTTON_HEIGHT)
     panel = rl.Rectangle(rect.x + SHEET_MARGIN, rect.y + (rect.height - height) / 2, rect.width - 2 * SHEET_MARGIN, height)
     draw_rounded(panel, CARD_RADIUS, CARD_COLOR)
 
@@ -118,8 +118,9 @@ class ActionSheet(Widget):
     w = panel.width - 2 * SHEET_PADDING
     gui_label(rl.Rectangle(x, y, w, title_h), self._title(), SHEET_TITLE_FONT_SIZE, nord.TEXT, FontWeight.BOLD)
     y += title_h
-    fit_label(rl.Rectangle(x, y, w, subtitle_h), subtitle, SHEET_SUBTITLE_FONT_SIZE, nord.TEXT_MUTED)
-    y += subtitle_h
+    for line in subtitle_lines:
+      fit_label(rl.Rectangle(x, y, w, subtitle_h), line, SHEET_SUBTITLE_FONT_SIZE, nord.TEXT_MUTED)
+      y += subtitle_h
 
     for row in self._rows:
       y += SHEET_SPACING
