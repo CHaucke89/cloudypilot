@@ -6,6 +6,8 @@ import raylib_nb as rl
 from enum import IntEnum
 
 from openpilot.common.hardware import HARDWARE
+from openpilot.system.ui.cloudypilot.lib import nord
+from openpilot.system.ui.cloudypilot.lib.theme import apply_theme
 from openpilot.system.ui.lib.application import gui_app, FontWeight, FONT_SCALE
 from openpilot.system.ui.lib.wifi_manager import WifiManager
 from openpilot.system.ui.widgets import Widget
@@ -20,9 +22,9 @@ BUTTON_WIDTH = 400
 PROGRESS_BAR_HEIGHT = 72
 TITLE_FONT_SIZE = 80
 BODY_FONT_SIZE = 65
-BACKGROUND_COLOR = rl.BLACK
-PROGRESS_BG_COLOR = rl.Color(41, 41, 41, 255)
-PROGRESS_COLOR = rl.Color(54, 77, 239, 255)
+CARD_COLOR = nord.SURFACE
+PROGRESS_BG_COLOR = nord.CONTROL
+PROGRESS_COLOR = nord.ACCENT
 
 
 class Screen(IntEnum):
@@ -120,7 +122,7 @@ class Updater(Widget):
     # Draw the Wi-Fi manager UI
     wifi_rect = rl.Rectangle(rect.x + MARGIN, rect.y + MARGIN, rect.width - MARGIN * 2,
                              rect.height - BUTTON_HEIGHT - MARGIN * 3)
-    rl.draw_rectangle_rounded(wifi_rect, 0.035, 10, rl.Color(51, 51, 51, 255))
+    rl.draw_rectangle_rounded(wifi_rect, 0.035, 10, CARD_COLOR)
     wifi_content_rect = rl.Rectangle(wifi_rect.x + 50, wifi_rect.y, wifi_rect.width - 100, wifi_rect.height)
     self.wifi_manager_ui.render(wifi_content_rect)
 
@@ -164,6 +166,7 @@ def main():
   manifest_path = sys.argv[2]
 
   try:
+    apply_theme()
     gui_app.init_window("System Update")
     gui_app.push_widget(Updater(updater_path, manifest_path))
     for _ in gui_app.render():

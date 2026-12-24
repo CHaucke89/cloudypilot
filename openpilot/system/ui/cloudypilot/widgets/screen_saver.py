@@ -6,10 +6,13 @@ from enum import IntEnum
 import raylib_nb as rl
 
 from openpilot.common.params import Params
+from openpilot.system.ui.cloudypilot.lib import nord
 from openpilot.system.ui.lib.application import gui_app, FontWeight
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.sunnypilot.widgets.screen_saver import ScreenSaverSP
 from openpilot.system.ui.widgets import Widget
+
+TEXT_COLORS = (nord.NORD7, nord.NORD8, nord.NORD9)
 
 _text_texture_cache: dict[tuple[int, str, int], rl.RenderTexture] = {}
 
@@ -42,7 +45,7 @@ class ScreenSaverAnimation(IntEnum):
 class ScreenSaverCP(ScreenSaverSP):
   def __init__(self, params: Params | None = None):
     super().__init__(params)
-    self.color = self._pick_orange_shade()
+    self.color = self._next_color()
 
     self.text = "cloudypilot"
     self.font_size = 50 if self._is_mici else 100
@@ -55,11 +58,8 @@ class ScreenSaverCP(ScreenSaverSP):
     super().initialize()
     self._animation = int(self._params.get("ScreenSaverAnimation", return_default=True))
 
-  def _pick_orange_shade(self):
-    hue = random.randint(20, 40)
-    saturation = random.randint(70, 100) / 100.0
-    value = random.randint(70, 100) / 100.0
-    return rl.color_from_hsv(hue, saturation, value)
+  def _next_color(self) -> rl.Color:
+    return random.choice([color for color in TEXT_COLORS if color is not self.color])
 
   def _update_state(self):
     # Skip ScreenSaverSP's bounce-only motion; the animation is selected below
@@ -138,7 +138,7 @@ class ScreenSaverCP(ScreenSaverSP):
 
     hit = hit_x or hit_y
     if hit and not self._hit_last_frame:
-      self.color = self._pick_orange_shade()
+      self.color = self._next_color()
     self._hit_last_frame = hit
 
   def _update_drop(self, dt: float):
@@ -146,7 +146,7 @@ class ScreenSaverCP(ScreenSaverSP):
       max_x = max(int(self.rect.width - self.logo_width), 0)
       self.x = float(random.randint(0, max_x))
       self.y = -self.logo_height
-      self.color = self._pick_orange_shade()
+      self.color = self._next_color()
       self._needs_new_drop = False
 
     self.y += self.vy * dt
@@ -159,7 +159,7 @@ class ScreenSaverCP(ScreenSaverSP):
       return super()._render(rect)
 
     self.set_rect(rect)
-    rl.clear_background(rl.BLACK)
+    rl.clear_background(gui_app.background_color)
     origin = rl.Vector2(self.logo_width / 2, self.logo_height / 2)
     center = rl.Vector2(int(self.x) + self.logo_width / 2, int(self.y) + self.logo_height / 2)
     _draw_text_pro(self.font, self.text, center, origin, self.rotation, self.font_size, self.color)

@@ -3,6 +3,7 @@ import raylib_nb as rl
 import select
 import sys
 
+from openpilot.system.ui.cloudypilot.lib import nord
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.text import wrap_text
@@ -25,7 +26,9 @@ DEGREES_PER_SECOND = 360.0  # one full rotation per second
 MARGIN_H = 100
 FONT_SIZE = 96
 LINE_HEIGHT = 104
-DARKGRAY = rl.Color(55, 55, 55, 255)
+TRACK_COLOR = nord.CONTROL
+FILL_COLOR = nord.NORD4
+TEXT_COLOR = nord.TEXT
 
 
 def clamp(value, min_value, max_value):
@@ -79,15 +82,15 @@ class Spinner(Widget):
     # Display the progress bar or text based on user input
     if self._progress is not None:
       bar = rl.Rectangle(center.x - PROGRESS_BAR_WIDTH / 2.0, y_pos, PROGRESS_BAR_WIDTH, PROGRESS_BAR_HEIGHT)
-      rl.draw_rectangle_rounded(bar, 1, 10, DARKGRAY)
+      rl.draw_rectangle_rounded(bar, 1, 10, TRACK_COLOR)
 
       bar.width *= self._progress / 100.0
-      rl.draw_rectangle_rounded(bar, 1, 10, rl.WHITE)
+      rl.draw_rectangle_rounded(bar, 1, 10, FILL_COLOR)
     elif self._wrapped_lines:
       for i, line in enumerate(self._wrapped_lines):
         text_size = measure_text_cached(gui_app.font(), line, FONT_SIZE)
         rl.draw_text_ex(gui_app.font(), line, rl.Vector2(center.x - text_size.x / 2, y_pos + i * LINE_HEIGHT),
-                        FONT_SIZE, 0.0, rl.WHITE)
+                        FONT_SIZE, 0.0, TEXT_COLOR)
 
 
 def _read_stdin():
@@ -105,6 +108,9 @@ def _read_stdin():
 
 
 def main():
+  # The small screen's UI is still black
+  if gui_app.big_ui():
+    gui_app.background_color = nord.BACKGROUND
   gui_app.init_window("Spinner")
   spinner = Spinner()
   for _ in gui_app.render():
