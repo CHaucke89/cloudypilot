@@ -191,7 +191,8 @@ class SpeedLimitRenderer(Widget, SpeedLimitAlertRenderer):
     alpha = self._pre_active_fade.alpha
 
     if ui_state.speed_limit_mode != SpeedLimitMode.off:
-      self._draw_sign_main(sign_rect, alpha)
+      if self.speed_limit_valid or self.speed_limit_last_valid:
+        self._draw_sign_main(sign_rect, alpha)
       if self.speed_limit_assist_state == AssistState.preActive:
         self._draw_pre_active_arrow(sign_rect)
       else:
