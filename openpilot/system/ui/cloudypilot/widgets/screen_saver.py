@@ -159,7 +159,7 @@ class ScreenSaverCP(ScreenSaverSP):
       return super()._render(rect)
 
     self.set_rect(rect)
-    rl.clear_background(gui_app.background_color)
+    rl.clear_background(rl.BLACK)
     origin = rl.Vector2(self.logo_width / 2, self.logo_height / 2)
     center = rl.Vector2(int(self.x) + self.logo_width / 2, int(self.y) + self.logo_height / 2)
     _draw_text_pro(self.font, self.text, center, origin, self.rotation, self.font_size, self.color)
