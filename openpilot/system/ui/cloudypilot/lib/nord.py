@@ -24,6 +24,8 @@ NORD12 = rl.Color(0xD0, 0x87, 0x70, 0xFF)  # orange
 NORD13 = rl.Color(0xEB, 0xCB, 0x8B, 0xFF)  # yellow
 NORD14 = rl.Color(0xA3, 0xBE, 0x8C, 0xFF)  # green
 NORD15 = rl.Color(0xB4, 0x8E, 0xAD, 0xFF)  # purple
+# NORD11 is too close to NORD12 where only the color tells two states apart
+DEEP_RED = rl.Color(0xAE, 0x47, 0x51, 0xFF)
 
 
 def mix(a: rl.Color, b: rl.Color, t: float) -> rl.Color:
