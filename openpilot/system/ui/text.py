@@ -3,11 +3,12 @@ import re
 import sys
 import raylib_nb as rl
 from openpilot.common.hardware import HARDWARE, PC
+from openpilot.system.ui.cloudypilot.lib import nord
 from openpilot.system.ui.lib.application import BIG_UI, gui_app
 from openpilot.system.ui.lib.scroll_panel import GuiScrollPanel
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.widgets import Widget
-from openpilot.system.ui.widgets.button import Button, ButtonStyle
+from openpilot.system.ui.widgets.button import BUTTON_BACKGROUND_COLORS, BUTTON_PRESSED_BACKGROUND_COLORS, Button, ButtonStyle
 
 if BIG_UI:
   MARGIN = 50
@@ -64,7 +65,8 @@ class TextWindow(Widget):
     self._scroll_panel._offset_filter_y.x = -max(self._content_rect.height - self._textarea_rect.height, 0)
 
     button_text = "Exit" if PC else "Reboot"
-    self._button = Button(button_text, click_callback=self._on_button_clicked, button_style=ButtonStyle.TRANSPARENT_WHITE_BORDER, font_size=FONT_SIZE)
+    button_style = ButtonStyle.NORMAL if BIG_UI else ButtonStyle.TRANSPARENT_WHITE_BORDER
+    self._button = Button(button_text, click_callback=self._on_button_clicked, button_style=button_style, font_size=FONT_SIZE)
 
   @staticmethod
   def _on_button_clicked():
@@ -79,7 +81,7 @@ class TextWindow(Widget):
       position = rl.Vector2(self._textarea_rect.x, self._textarea_rect.y + scroll + i * LINE_HEIGHT)
       if position.y + LINE_HEIGHT < self._textarea_rect.y or position.y > self._textarea_rect.y + self._textarea_rect.height:
         continue
-      rl.draw_text_ex(gui_app.font(), line, position, FONT_SIZE, 0, rl.WHITE)
+      rl.draw_text_ex(gui_app.font(), line, position, FONT_SIZE, 0, nord.TEXT)
     rl.end_scissor_mode()
 
     button_bounds = rl.Rectangle(rect.width - MARGIN - BUTTON_SIZE.x - SPACING, rect.height - MARGIN - BUTTON_SIZE.y, BUTTON_SIZE.x, BUTTON_SIZE.y)
@@ -88,6 +90,11 @@ class TextWindow(Widget):
 
 if __name__ == "__main__":
   text = sys.argv[1] if len(sys.argv) > 1 else DEMO_TEXT
+  if BIG_UI:
+    # Not lib/theme.py: its imports reach the whole UI, which may be what this screen is reporting as broken
+    gui_app.background_color = nord.BACKGROUND
+    BUTTON_BACKGROUND_COLORS[ButtonStyle.NORMAL] = nord.CONTROL
+    BUTTON_PRESSED_BACKGROUND_COLORS[ButtonStyle.NORMAL] = nord.CONTROL_PRESSED
   gui_app.init_window("Text Viewer")
   text_window = TextWindow(text)
   for _ in gui_app.render():
