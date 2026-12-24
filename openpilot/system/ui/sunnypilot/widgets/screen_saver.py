@@ -114,6 +114,6 @@ class ScreenSaverSP(Widget):
 
   def _render(self, rect: rl.Rectangle):
     self.set_rect(rect)
-    rl.clear_background(gui_app.background_color)
+    rl.clear_background(rl.BLACK)
     rl.draw_text_ex(self.font, self.text, rl.Vector2(int(self.x), int(self.y)), self.font_size, 0, self.color)
     return -1
