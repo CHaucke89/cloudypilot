@@ -100,7 +100,7 @@ class SidebarSP:
     elif is_temp_fault:
       status, color = (tr_noop("FAULT"), Colors.WARNING)
     elif is_registering:
-      status, color = (tr_noop("REGIST..."), Colors.PROGRESS)
+      status, color = (tr_noop("SETTING UP"), Colors.PROGRESS)
     else:
       status, color = (tr_noop("OFFLINE"), Colors.DANGER)
 
