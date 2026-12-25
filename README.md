@@ -27,6 +27,7 @@ cloudypilot's master branch can be installed using the following URL: `installer
 - Configure the low-voltage shutdown threshold.
 - Use imperial units (feet) in the on-road developer UI.
 - Toggle the Steering Arc background fade effect independently.
+- Tap the driver monitoring icon on the driving screen to fade it, and tap it again to bring it back. Driver monitoring and its alerts are unaffected.
 - Select the stable.konik.ai API instead of comma Connect.
 - Configure a 0–10 second post-blinker delay before lateral control re-engages when **Pause Lateral Control with Blinker** is enabled. This feature has since been merged upstream into sunnypilot.
 

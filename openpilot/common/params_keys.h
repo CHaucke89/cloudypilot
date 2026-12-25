@@ -325,6 +325,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"CustomShutdownVoltage", {PERSISTENT, FLOAT, "11.8"}},
     {"CustomSR", {PERSISTENT, FLOAT, "16.0"}},
     {"DoSoftReboot", {CLEAR_ON_MANAGER_START, BOOL}},
+    {"DriverIconFaded", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"EnableRemoteUI", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"KonikApi", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"KonikDongleId", {PERSISTENT, STRING}},

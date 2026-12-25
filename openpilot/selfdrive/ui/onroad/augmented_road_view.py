@@ -22,6 +22,7 @@ if gui_app.sunnypilot_ui():
 
 if gui_app.cloudypilot_ui():
   from openpilot.selfdrive.ui.cloudypilot.onroad.augmented_road_view import BORDER_COLORS_CP, AugmentedRoadViewCP as AugmentedRoadViewSP
+  from openpilot.selfdrive.ui.cloudypilot.onroad.driver_state import DriverStateRendererCP as DriverStateRenderer
   from openpilot.selfdrive.ui.cloudypilot.onroad.model_renderer import ModelRendererCP as ModelRenderer
 
 OpState = log.SelfdriveState.OpenpilotState
@@ -108,7 +109,9 @@ class AugmentedRoadView(CameraView, AugmentedRoadViewSP):  # ty: ignore[unsuppor
     # Draw colored border based on driving state
     self._draw_border(rect)
 
-  def _handle_mouse_press(self, _):
+  def _handle_mouse_press(self, mouse_pos):
+    if gui_app.cloudypilot_ui() and self.driver_state_renderer.is_tap_target(mouse_pos):
+      return
     if self._click_callback is not None:
       self._click_callback()
 

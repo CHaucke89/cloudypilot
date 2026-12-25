@@ -54,6 +54,7 @@ class DriverStateRenderer(Widget):
     self.is_active = False
     self.is_rhd = False
     self.dm_fade_state = 0.0
+    self.opacity_scale = 1.0
     self.driver_pose_vals = np.zeros(3, dtype=np.float32)
     self.driver_pose_diff = np.zeros(3, dtype=np.float32)
     self.driver_pose_sins = np.zeros(3, dtype=np.float32)
@@ -83,10 +84,10 @@ class DriverStateRenderer(Widget):
 
   def _render(self, rect):
     # Set opacity based on active state
-    opacity = 0.65 if self.is_active else 0.2
+    opacity = (0.65 if self.is_active else 0.2) * self.opacity_scale
 
     # Draw background circle
-    rl.draw_circle(int(self.position_x), int(self.position_y), BTN_SIZE // 2, rl.Color(0, 0, 0, 70))
+    rl.draw_circle(int(self.position_x), int(self.position_y), BTN_SIZE // 2, rl.Color(0, 0, 0, int(70 * self.opacity_scale)))
 
     # Draw face icon
     icon_pos = rl.Vector2(self.position_x - self.dm_img.width // 2, self.position_y - self.dm_img.height // 2)
@@ -98,7 +99,7 @@ class DriverStateRenderer(Widget):
 
     # Set arc color based on engaged state
     self.arc_color = self.engaged_color if ui_state.engaged else self.disengaged_color
-    self.arc_color.a = int(0.4 * 255 * (1.0 - self.dm_fade_state))  # Fade out when inactive
+    self.arc_color.a = int(0.4 * 255 * (1.0 - self.dm_fade_state) * self.opacity_scale)  # Fade out when inactive
 
     # Draw arcs
     if self.h_arc_data:
