@@ -91,7 +91,6 @@ def manager_init() -> None:
 
   # set params
   serial = HARDWARE.get_serial()
-  manager_auth(serial, build_metadata)
   params.put("Version", build_metadata.openpilot.version, block=True)
   params.put("GitCommit", build_metadata.openpilot.git_commit, block=True)
   params.put("GitCommitDate", build_metadata.openpilot.git_commit_date, block=True)
