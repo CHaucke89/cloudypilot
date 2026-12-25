@@ -1,9 +1,10 @@
+from openpilot.cloudypilot.common.screen_saver import ALWAYS_ON, DURATIONS, duration_label
 from openpilot.selfdrive.ui.sunnypilot.layouts.settings.display import DisplayLayout
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.cloudypilot.widgets.screen_saver import SCENES, ScreenSaverAnimation
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.lib.multilang import tr, tr_noop
-from openpilot.system.ui.sunnypilot.widgets.list_view import button_item_sp, toggle_item_sp
+from openpilot.system.ui.sunnypilot.widgets.list_view import button_item_sp, option_item_sp, toggle_item_sp
 from openpilot.system.ui.widgets import DialogResult
 from openpilot.system.ui.widgets.option_dialog import MultiOptionDialog
 
@@ -23,6 +24,17 @@ class DisplayLayoutCP(DisplayLayout):
   def _initialize_items(self):
     items = super()._initialize_items()
 
+    timeout_position = items.index(self._screensaver_timeout)
+    self._screensaver_timeout = items[timeout_position] = option_item_sp(
+      param="ScreenSaverTimeout",
+      title=lambda: tr("Screen Saver Duration"),
+      description=lambda: tr("How long the screen saver runs before the screen turns off. Always On keeps it running until you drive " +
+                             "or the device shuts down, which uses more of the car's battery."),
+      min_value=0,
+      max_value=len(DURATIONS) - 1,
+      value_map=dict(enumerate(DURATIONS)),
+      label_callback=lambda value: tr("Always On") if value == ALWAYS_ON else duration_label(value),
+    )
     self._screensaver_animation = button_item_sp(
       title=lambda: tr("Screen Saver Animation"),
       button_text=lambda: tr("CHANGE"),
@@ -36,8 +48,7 @@ class DisplayLayoutCP(DisplayLayout):
       description=lambda: tr("Show the time and date over Drifting Clouds and Road Replay. They move to a new spot every minute."),
     )
 
-    position = items.index(self._screensaver_timeout) + 1
-    items[position:position] = [self._screensaver_animation, self._screensaver_clock]
+    items[timeout_position + 1:timeout_position + 1] = [self._screensaver_animation, self._screensaver_clock]
     return items
 
   @staticmethod

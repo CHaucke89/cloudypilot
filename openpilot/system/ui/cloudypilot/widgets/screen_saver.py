@@ -5,6 +5,7 @@ from enum import IntEnum
 
 import raylib_nb as rl
 
+from openpilot.cloudypilot.common.screen_saver import ALWAYS_ON
 from openpilot.common.params import Params
 from openpilot.system.ui.cloudypilot.lib import nord
 from openpilot.system.ui.cloudypilot.widgets.screen_saver_scenes import SCREEN_HEIGHT, DriftingClouds, RoadReplay, WanderingClock
@@ -62,11 +63,13 @@ class ScreenSaverCP(ScreenSaverSP):
     self._needs_new_drop = True
     self.rotation = 0.0
     self._rotation_speed = 45.0 if self._is_mici else 90.0
+    self.always_on = False
     self._scene: DriftingClouds | RoadReplay | None = None
     self._clock: WanderingClock | None = None
 
   def initialize(self):
     super().initialize()
+    self.always_on = self._screensaver_timeout == ALWAYS_ON
     self._animation = int(self._params.get("ScreenSaverAnimation", return_default=True))
     self._scene = self._clock = None
     if self._animation in SCENES:
@@ -86,7 +89,7 @@ class ScreenSaverCP(ScreenSaverSP):
     self.logo_width = text_size.x
     self.logo_height = text_size.y
 
-    if self._start_time and time.monotonic() - self._start_time > self._screensaver_timeout:
+    if not self.always_on and self._start_time and time.monotonic() - self._start_time > self._screensaver_timeout:
       self._dismiss = True
       self._start_time = None
 

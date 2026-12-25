@@ -36,6 +36,7 @@ class ScreenSaverSP(Widget):
     self._start_time = None
     self._dismiss = False
     self._screensaver_timeout = 300
+    self.always_on = False
     self._hit_last_frame = False
 
   @property
