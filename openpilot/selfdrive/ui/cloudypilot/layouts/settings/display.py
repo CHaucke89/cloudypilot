@@ -1,6 +1,19 @@
 from openpilot.selfdrive.ui.sunnypilot.layouts.settings.display import DisplayLayout
-from openpilot.system.ui.lib.multilang import tr
-from openpilot.system.ui.sunnypilot.widgets.list_view import multiple_button_item_sp
+from openpilot.selfdrive.ui.ui_state import ui_state
+from openpilot.system.ui.cloudypilot.widgets.screen_saver import SCENES, ScreenSaverAnimation
+from openpilot.system.ui.lib.application import gui_app
+from openpilot.system.ui.lib.multilang import tr, tr_noop
+from openpilot.system.ui.sunnypilot.widgets.list_view import button_item_sp, toggle_item_sp
+from openpilot.system.ui.widgets import DialogResult
+from openpilot.system.ui.widgets.option_dialog import MultiOptionDialog
+
+ANIMATION_NAMES = {
+  ScreenSaverAnimation.BOUNCE: tr_noop("Bounce"),
+  ScreenSaverAnimation.DROP: tr_noop("Drop"),
+  ScreenSaverAnimation.BOUNCE_ROTATE: tr_noop("Bounce (Rotating)"),
+  ScreenSaverAnimation.CLOUDS: tr_noop("Drifting Clouds"),
+  ScreenSaverAnimation.ROAD: tr_noop("Road Replay"),
+}
 
 
 class DisplayLayoutCP(DisplayLayout):
@@ -10,19 +23,43 @@ class DisplayLayoutCP(DisplayLayout):
   def _initialize_items(self):
     items = super()._initialize_items()
 
-    self._screensaver_animation = multiple_button_item_sp(
+    self._screensaver_animation = button_item_sp(
       title=lambda: tr("Screen Saver Animation"),
-      description=lambda: tr("Choose how the screen saver text moves: bouncing around the screen, or dropping from the top."),
-      param="ScreenSaverAnimation",
-      buttons=[lambda: tr("Bounce"), lambda: tr("Drop"), lambda: tr("Bounce (Rotating)")],
-      button_width=364,
-      inline=False,
+      button_text=lambda: tr("CHANGE"),
+      description=lambda: tr("Bounce and Drop move the cloudypilot name around the screen. Drifting Clouds and Road Replay fill it, " +
+                             "and Road Replay follows the bends of your last drive."),
+      callback=self._select_animation,
+    )
+    self._screensaver_clock = toggle_item_sp(
+      param="ScreenSaverClock",
+      title=lambda: tr("Screen Saver Clock"),
+      description=lambda: tr("Show the time and date over Drifting Clouds and Road Replay. They move to a new spot every minute."),
     )
 
-    items.insert(items.index(self._screensaver_timeout) + 1, self._screensaver_animation)
+    position = items.index(self._screensaver_timeout) + 1
+    items[position:position] = [self._screensaver_animation, self._screensaver_clock]
     return items
+
+  @staticmethod
+  def _current_animation() -> int:
+    return int(ui_state.params.get("ScreenSaverAnimation", return_default=True))
+
+  def _select_animation(self):
+    names = {tr(name): animation for animation, name in ANIMATION_NAMES.items()}
+
+    def on_result(result: DialogResult):
+      if result == DialogResult.CONFIRM:
+        ui_state.params.put("ScreenSaverAnimation", int(names[dialog.selection]))
+
+    current = next((name for name, animation in names.items() if animation == self._current_animation()), "")
+    dialog = MultiOptionDialog(tr("Screen Saver Animation"), list(names), current, callback=on_result)
+    gui_app.push_widget(dialog)
 
   def _update_state(self):
     super()._update_state()
 
-    self._screensaver_animation.set_visible(self._screensaver_toggle.action_item.get_state())
+    enabled = self._screensaver_toggle.action_item.get_state()
+    animation = self._current_animation()
+    self._screensaver_animation.set_visible(enabled)
+    self._screensaver_animation.action_item.set_value(tr(ANIMATION_NAMES.get(animation, "")))
+    self._screensaver_clock.set_visible(enabled and animation in SCENES)

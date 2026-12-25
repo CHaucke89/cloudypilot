@@ -1,8 +1,8 @@
 from collections.abc import Callable
 from openpilot.selfdrive.ui.cloudypilot.layouts.sidebar import MAX_TILES
-from openpilot.selfdrive.ui.cloudypilot.widgets.clock import TIME_ZONES
 from openpilot.selfdrive.ui.cloudypilot.widgets.quick_toggles import MAX_QUICK_TOGGLES, QUICK_TOGGLES
 from openpilot.selfdrive.ui.ui_state import ui_state
+from openpilot.system.ui.cloudypilot.lib.clock import TIME_ZONES
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.sunnypilot.widgets.list_view import ListItemSP, button_item_sp, toggle_item_sp

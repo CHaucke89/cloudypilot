@@ -14,6 +14,7 @@ from flask import Flask
 
 from openpilot.cereal import messaging
 from openpilot.cloudypilot.system.drive_logs import cache, web, worker
+from openpilot.cloudypilot.system.drive_logs import road as road_module
 from openpilot.cloudypilot.system.drive_logs.drives import find_drives
 from openpilot.cloudypilot.system.drive_logs.parser import combine, read_events, steering, summarize
 from openpilot.cloudypilot.system.drive_logs.tuning import combine_tuning, compare, measure
@@ -299,6 +300,39 @@ class TestFiles(OpenpilotTestCase):
     self.assertEqual(self._summarize().missing, [])
     write_log(self.root / f"{DRIVE}--1" / "qlog.zst", [init(), *engagement(60, True), *engagement(61, True)])
     self.assertEqual(cache.DriveCache(DRIVE, find_drives()[DRIVE]).missing, [1])
+
+  def _road(self, drive, minutes=1, speed=20.0, curvature=0.01):
+    for segment in range(minutes):
+      events = []
+      for i in range(600):
+        t = 60 * segment + i / 10
+        events += [event(t, "controlsState", curvature=curvature), event(t + 0.01, "carState", vEgo=speed)]
+      write_log(self.root / f"{drive}--{segment}" / "qlog.zst", [init(), *events])
+
+  def _update_road(self):
+    with patch.object(sys, "argv", ["worker", "road"]), patch.object(os, "nice"):
+      worker.main()
+    return cache.load_road()
+
+  def test_road_covers_the_newest_long_enough_drive(self):
+    self._road("00000001--aaaaaaaaaa", minutes=2)
+    self._road("00000002--bbbbbbbbbb", speed=2.0)
+    os.utime(self.root / "00000002--bbbbbbbbbb--0" / "qlog.zst", (4e9, 4e9))
+    road = self._update_road()
+    self.assertEqual((road["newest"], road["drive"]), ("00000002--bbbbbbbbbb", "00000001--aaaaaaaaaa"))
+    self.assertAlmostEqual(len(road["speed"]) * road["step"], 20 * 120, delta=30)
+    self.assertEqual((set(road["speed"]), set(road["curvature"])), ({20.0}, {0.01}))
+
+  def test_road_skips_unreadable_segments_and_is_kept(self):
+    self._road("00000001--aaaaaaaaaa", minutes=2)
+    (self.root / "00000001--aaaaaaaaaa--2").mkdir()
+    (self.root / "00000001--aaaaaaaaaa--2" / "qlog.zst").write_bytes(b"\x28\xb5\x2f\xfdgarbage")
+    os.utime(self.root / "00000001--aaaaaaaaaa--2" / "qlog.zst", (4e9, 4e9))
+    road = self._update_road()
+    self.assertEqual(road["drive"], "00000001--aaaaaaaaaa")
+    with patch.object(road_module, "read_events") as read:
+      self.assertEqual(self._update_road(), road)
+      read.assert_not_called()
 
   def test_unreadable_segment_does_not_block_the_drive(self):
     (self.root / f"{DRIVE}--1" / "qlog.zst").write_bytes(b"\x28\xb5\x2f\xfdgarbage")

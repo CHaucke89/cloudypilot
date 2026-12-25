@@ -10,9 +10,11 @@ from pathlib import Path
 from openpilot.cloudypilot.system.drive_logs.cache import DriveCache, prune, read_tuning, save_tuning
 from openpilot.cloudypilot.system.drive_logs.drives import Segments, approximate_start, find_drives
 from openpilot.cloudypilot.system.drive_logs.parser import combine, read_events, steering, summarize
+from openpilot.cloudypilot.system.drive_logs.road import update_road
 from openpilot.cloudypilot.system.drive_logs.tuning import combine_tuning, measure
 from openpilot.common.hardware import PC
 from openpilot.common.params import Params
+from openpilot.common.realtime import drop_realtime
 
 SAVE_INTERVAL_S = 1.0
 
@@ -56,8 +58,11 @@ def main() -> None:
   commands = arg_parser.add_subparsers(dest="command", required=True)
   commands.add_parser("summarize").add_argument("drives", nargs="+")
   commands.add_parser("steering").add_argument("log", type=Path)
+  commands.add_parser("road")
   args = arg_parser.parse_args()
 
+  # Realtime priority is inherited from the UI, and nice doesn't apply to it
+  drop_realtime()
   os.nice(19)
   if args.command == "steering":
     data = json.dumps(steering(read_events(args.log)))
@@ -68,6 +73,10 @@ def main() -> None:
     return
 
   drives = find_drives()
+  if args.command == "road":
+    update_road(drives, is_parked)
+    return
+
   prune(drives)
   for drive in args.drives:
     if drive in drives:
