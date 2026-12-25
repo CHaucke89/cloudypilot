@@ -340,6 +340,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"QuickToggleShowRemoteUI", {PERSISTENT | BACKUP, BOOL, "1"}},
     {"QuickToggleShowSCCMap", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"QuickToggleShowSCCVision", {PERSISTENT | BACKUP, BOOL, "0"}},
+    {"RelaxedDrive", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"SidebarNetworkIP", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"SidebarShowBattery", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"SidebarShowConnect", {PERSISTENT | BACKUP, BOOL, "1"}},
