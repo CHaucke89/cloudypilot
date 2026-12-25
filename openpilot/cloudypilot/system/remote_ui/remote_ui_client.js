@@ -30,6 +30,12 @@ let inputBlocked = false;
 const FRAME_MSG_TYPE = 1;
 const FRAME_HEADER_SIZE = 21;
 
+const RECONNECT_DELAY_MS = 2000;
+const CONNECT_TIMEOUT_MS = 5000;
+// The server sends something at least every 5s, so a longer silence means the link is dead
+const SILENCE_TIMEOUT_MS = 12000;
+let lastSocketActivity = 0;
+
 let decoding = false;
 let pendingFrame = null;
 
@@ -216,7 +222,35 @@ function setInputBlocked(blocked) {
   container.classList.toggle('input-blocked', blocked);
 }
 
+function scheduleReconnect(reason) {
+  isConnected = false;
+  statusIndicator.className = 'status-indicator';
+  statusText.textContent = 'Disconnected - Reconnecting...';
+  debug.textContent = `Disconnected: ${reason}`;
+
+  clearTimeout(reconnectTimer);
+  reconnectTimer = setTimeout(connectWebSocket, RECONNECT_DELAY_MS);
+}
+
+function checkSocketAlive() {
+  if (reconnectTimer) {
+    return;
+  }
+  const timeout = ws.readyState === WebSocket.OPEN ? SILENCE_TIMEOUT_MS : CONNECT_TIMEOUT_MS;
+  if (Date.now() - lastSocketActivity < timeout) {
+    return;
+  }
+
+  // On a dead link, onclose can take a minute to fire after close(), so don't wait for it
+  ws.onopen = ws.onmessage = ws.onclose = ws.onerror = null;
+  ws.close();
+  scheduleReconnect('Connection timed out');
+}
+
 function connectWebSocket() {
+  reconnectTimer = null;
+  lastSocketActivity = Date.now();
+
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
   const wsUrl = `${protocol}//${window.location.host}/stream`;
 
@@ -230,14 +264,10 @@ function connectWebSocket() {
   ws.onopen = () => {
     console.log('WebSocket connected');
     isConnected = true;
+    lastSocketActivity = Date.now();
     statusIndicator.className = 'status-indicator connected';
     statusText.textContent = 'Connected - Waiting for frames';
     debug.textContent = 'Connected successfully';
-
-    if (reconnectTimer) {
-      clearTimeout(reconnectTimer);
-      reconnectTimer = null;
-    }
 
     lastSentViewWidth = null;
     sendView();
@@ -246,6 +276,7 @@ function connectWebSocket() {
   };
 
   ws.onmessage = (event) => {
+    lastSocketActivity = Date.now();
     try {
       if (event.data instanceof ArrayBuffer) {
         handleBinaryMessage(event.data);
@@ -267,14 +298,7 @@ function connectWebSocket() {
 
   ws.onclose = (event) => {
     console.log('WebSocket disconnected:', event.code, event.reason);
-    isConnected = false;
-    statusIndicator.className = 'status-indicator';
-    statusText.textContent = 'Disconnected - Reconnecting...';
-    debug.textContent = `Disconnected: ${event.reason || 'Connection lost'}`;
-
-    if (!reconnectTimer) {
-      reconnectTimer = setTimeout(connectWebSocket, 2000);
-    }
+    scheduleReconnect(event.reason || 'Connection lost');
   };
 
   ws.onerror = (error) => {
@@ -549,6 +573,7 @@ connectWebSocket();
 
 setInterval(updateStats, 100);
 setInterval(() => sendFeedback(false), 500);
+setInterval(checkSocketAlive, 1000);
 
 window.addEventListener('resize', layoutCanvas);
 window.addEventListener('orientationchange', layoutCanvas);
