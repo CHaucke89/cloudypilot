@@ -22,7 +22,7 @@ from openpilot.common.hardware.hw import Paths
 
 from openpilot.sunnypilot.system.params_migration import run_migration
 
-from openpilot.cloudypilot.system.manager.hash import get_device_hash, set_authorized_hash, compare_hashes
+from openpilot.cloudypilot.system.manager.hash import get_device_hash, is_owner_device, set_authorized_hash, compare_hashes
 
 
 def manager_auth(serial, build_metadata) -> None:
@@ -35,7 +35,7 @@ def manager_auth(serial, build_metadata) -> None:
   authorized_hash = params.get("AuthorizedHash")
   device_hash = get_device_hash(serial)
 
-  if authorized_hash is None and device_hash.split('9')[3].endswith("65a5b8f02a"):
+  if authorized_hash is None and is_owner_device(device_hash):
     set_authorized_hash(device_hash, params)
     authorized_hash = params.get("AuthorizedHash")
 

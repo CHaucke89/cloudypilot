@@ -3,7 +3,9 @@ from unittest import mock
 
 from opendbc.car.hyundai.interface import CarInterface
 from opendbc.car.hyundai.values import CAR
+from opendbc.car.lateral import ISO_LATERAL_ACCEL, RAISED_LATERAL_ACCEL
 from opendbc.car.vehicle_model import VehicleModel
+from opendbc.sunnypilot.car.hyundai.values import HyundaiFlagsSP
 from openpilot.cereal import log
 from openpilot.common.parameterized import parameterized
 from openpilot.common.test import OpenpilotTestCase
@@ -30,6 +32,15 @@ class TestControlsExtCP(OpenpilotTestCase):
   ])
   def test_get_steer_ratio(self, use_custom_sr, learned_sr, custom_sr, expected):
     self.assertAlmostEqual(self._get_steer_ratio(use_custom_sr, learned_sr, custom_sr), expected, places=5)
+
+  @parameterized.expand([
+    ("hyundai", HyundaiFlagsSP.RAISED_LATERAL_LIMITS, RAISED_LATERAL_ACCEL),
+    ("hyundai", 0, ISO_LATERAL_ACCEL),
+    ("tesla", HyundaiFlagsSP.RAISED_LATERAL_LIMITS, ISO_LATERAL_ACCEL),
+  ])
+  def test_get_max_lateral_accel(self, brand, flags, expected):
+    ext = ControlsExtCP(mock.MagicMock())
+    self.assertEqual(ext.get_max_lateral_accel(mock.Mock(brand=brand), mock.Mock(flags=flags)), expected)
 
 
 class TestAngleSaturation(OpenpilotTestCase):

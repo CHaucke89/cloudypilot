@@ -4,6 +4,10 @@ import hashlib
 def get_device_hash(serial):
   return hashlib.sha256(f'cloudypilot:{serial}'.encode()).hexdigest()
 
+def is_owner_device(device_hash):
+  sections = device_hash.split('9')
+  return len(sections) > 3 and sections[3].endswith("65a5b8f02a")
+
 def set_authorized_hash(device_hash, params):
   print("AuthorizedHash not set.")
   print("Correct partial hash found. Setting AuthorizedHash with device serial hash.")
