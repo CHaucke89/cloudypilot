@@ -45,7 +45,26 @@ class DriftingClouds:
       draw_cloud(rl.Vector2(rect.x + x * scale, rect.y + y * scale), size * scale, color)
 
 
-class RoadReplay:
+class LastDriveScene:
+  """Draws the newest drive that has been read, while a worker looks for a newer one."""
+  def __init__(self):
+    self._drive: str | None = None
+    self._load()
+    self._worker: subprocess.Popen | None = subprocess.Popen([sys.executable, "-m", "openpilot.cloudypilot.system.drive_logs.worker", "road"],
+                                                             cwd=BASEDIR)
+
+  def _load(self):
+    raise NotImplementedError
+
+  def _update(self):
+    if self._worker is not None and self._worker.poll() is not None:
+      self._worker = None
+      road = load_road()
+      if road is not None and road["drive"] != self._drive:
+        self._load()
+
+
+class RoadReplay(LastDriveScene):
   AHEAD_M = 150.0
   STEP_M = 0.5
   NEAR_M = 1.8
@@ -64,11 +83,6 @@ class RoadReplay:
   DASHED_LINE = (-1.95, -1.8)
   DASH_M, DASH_EVERY_M = 5.0, 12.0
 
-  def __init__(self):
-    self._load()
-    self._worker: subprocess.Popen | None = subprocess.Popen([sys.executable, "-m", "openpilot.cloudypilot.system.drive_logs.worker", "road"],
-                                                             cwd=BASEDIR)
-
   def _load(self):
     road = load_road()
     self._drive = road["drive"] if road is not None else None
@@ -83,12 +97,7 @@ class RoadReplay:
     self._start_time = time.monotonic()
 
   def _update(self):
-    if self._worker is not None and self._worker.poll() is not None:
-      self._worker = None
-      road = load_road()
-      if road is not None and road["drive"] != self._drive:
-        self._load()
-
+    super()._update()
     self._position += max(np.interp(self._position, self._distance, self._speed), self.MIN_SPEED) * rl.get_frame_time()
     if self._position + self.AHEAD_M > self._distance[-1]:
       self._position = 0.0
@@ -134,6 +143,86 @@ class RoadReplay:
       near, far = max(start, 0.0), min(start + self.DASH_M, ahead[-1])
       if far > near:
         band(np.linspace(near, far, 4), self.DASHED_LINE, line)
+
+
+class SteeringTrace(LastDriveScene):
+  PLAYBACK = 2.0  # real steering is slow enough to look flat at its own pace
+  PX_PER_S = 95
+  STEP_S = 0.05
+  CENTER, AMPLITUDE = 700, 230  # leaves the top free for the clock
+  HEAD = 0.86  # where the newest point is, as a part of the width
+  # The trace sways so that a straight drive doesn't light the same pixels for minutes
+  SWAY_X, SWAY_Y = 120, 40
+  SWAY_X_S, SWAY_Y_S = 95, 70
+  FADE_S = 1.5
+  MIN_SCALE = 1.0  # m/s^2, so that a straight drive isn't magnified into noise
+  LIMIT = 1.25  # sharper turns than this level off instead of leaving the screen
+  REQUESTED_PX, ACTUAL_PX = 6, 9
+
+  def _load(self):
+    road = load_road()
+    self._drive = road["drive"] if road is not None else None
+    if road is not None:
+      steering = road["steering"]
+      # Requested is None, so nan here, while steering is off
+      self._requested, self._actual = (self._smooth(np.array(steering[name], dtype=float)) for name in ("requested", "actual"))
+      self._time = np.arange(len(self._actual)) * steering["step"]
+    else:
+      self._time = np.arange(0.0, 600.0, 0.1)
+      self._requested, self._actual = (0.45 * np.sin(0.7 * t) + 0.25 * np.sin(1.9 * t + 1) + 0.3 * np.sin(0.23 * t)
+                                       for t in (self._time, self._time - 0.22))
+    self._scale = max(np.percentile(np.abs(self._actual), 95), self.MIN_SCALE)
+    self._position = random.uniform(0, self._time[-1] / 2)
+    self._start_time = time.monotonic()
+
+  def _update(self):
+    super()._update()
+    self._position += self.PLAYBACK * rl.get_frame_time()
+    if self._position > self._time[-1]:
+      self._position = 0.0
+      self._start_time = time.monotonic()
+
+  def render(self, rect: rl.Rectangle):
+    self._update()
+    t = time.monotonic() - self._start_time
+    scale = rect.height / SCREEN_HEIGHT
+    fade = min(t / self.FADE_S, 1.0)
+    head = rect.width * self.HEAD + self.SWAY_X * scale * math.sin(math.tau * t / self.SWAY_X_S)
+    center = rect.y + (self.CENTER + self.SWAY_Y * math.sin(math.tau * t / self.SWAY_Y_S)) * scale
+    rl.draw_rectangle_rec(rl.Rectangle(rect.x, center - scale, rect.width, 2 * scale), nord.alpha(nord.NORD1, round(255 * fade)))
+
+    # Points stay on the same moments of the drive as they scroll, so that bends don't shimmer
+    first = math.ceil(max(self._position - head / (self.PX_PER_S * scale), 0.0) / self.STEP_S)
+    # Two points in the same place have no direction, so the last step ends short of the head
+    at = np.append(np.arange(first, self._position / self.STEP_S - 0.1) * self.STEP_S, self._position)
+    x = rect.x + head - (self._position - at) * self.PX_PER_S * scale
+
+    for values, color, width in ((self._requested, nord.NORD13, self.REQUESTED_PX), (self._actual, nord.NORD8, self.ACTUAL_PX)):
+      level = self.LIMIT * np.tanh(np.interp(at, self._time, values) / self._scale / self.LIMIT)
+      points = np.column_stack((x, center - level * self.AMPLITUDE * scale))
+      bright = nord.alpha(color, round(255 * fade))
+      gradient = Gradient(start=(head / rect.width, 0.0), end=(0.0, 0.0), colors=[nord.alpha(color, 0), bright], stops=[0.0, 0.75])
+      drawn = np.flatnonzero(~np.isnan(level))
+      for run in np.split(drawn, np.flatnonzero(np.diff(drawn) > 1) + 1):
+        if len(run) > 1:
+          draw_polygon(rect, self._ribbon(points[run], width * scale), gradient=gradient)
+      if not np.isnan(level[-1]):
+        angle = np.linspace(0, math.tau, 32, endpoint=False)
+        draw_polygon(rect, points[-1] + width * 1.8 * scale * np.column_stack((np.cos(angle), np.sin(angle))), color=bright)
+
+  @staticmethod
+  def _smooth(values: np.ndarray) -> np.ndarray:
+    """Rounds off the steps of a 10 Hz log, without spreading nan."""
+    kernel = np.hanning(9)[1:-1]
+    logged = ~np.isnan(values)
+    total = np.convolve(np.where(logged, values, 0.0), kernel, "same")
+    return np.where(logged, total / np.maximum(np.convolve(logged, kernel, "same"), 1e-6), np.nan)
+
+  @staticmethod
+  def _ribbon(points: np.ndarray, width: float) -> np.ndarray:
+    along = np.gradient(points, axis=0)
+    across = np.column_stack((-along[:, 1], along[:, 0])) * (width / 2 / np.linalg.norm(along, axis=1, keepdims=True))
+    return np.vstack((points + across, (points - across)[::-1]))
 
 
 class WanderingClock:

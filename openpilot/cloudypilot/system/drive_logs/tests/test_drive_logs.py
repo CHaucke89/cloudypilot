@@ -323,6 +323,18 @@ class TestFiles(OpenpilotTestCase):
     self.assertAlmostEqual(len(road["speed"]) * road["step"], 20 * 120, delta=30)
     self.assertEqual((set(road["speed"]), set(road["curvature"])), ({20.0}, {0.01}))
 
+  def test_steering_is_requested_only_while_active(self):
+    events = []
+    for i in range(1200):
+      t = i / 10
+      events += [event(t, "controlsState", curvature=0.004, desiredCurvature=0.005), event(t, "carControl", latActive=t >= 60),
+                 event(t + 0.01, "carState", vEgo=20.0 if t < 100 else 0.0)]
+    write_log(self.root / "00000001--aaaaaaaaaa--0" / "qlog.zst", [init(), *events])
+    steering = self._update_road()["steering"]
+    self.assertEqual(set(steering["actual"]), {-1.6})
+    self.assertAlmostEqual(len(steering["actual"]) * steering["step"], 100, delta=0.5)
+    self.assertEqual((set(steering["requested"][:595]), set(steering["requested"][605:])), ({None}, {-2.0}))
+
   def test_road_skips_unreadable_segments_and_is_kept(self):
     self._road("00000001--aaaaaaaaaa", minutes=2)
     (self.root / "00000001--aaaaaaaaaa--2").mkdir()

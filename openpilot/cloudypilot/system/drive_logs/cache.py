@@ -14,7 +14,7 @@ CACHE_DIR = Path(Paths.comma_home()) / "drive_logs" if PC else Path("/data/cloud
 CACHE_VERSION = 2
 # Bump only when compare() can't use older records anymore, since they outlive the logs they came from
 TUNING_VERSION = 1
-ROAD_VERSION = 1
+ROAD_VERSION = 2
 
 
 def log_key(log_path: Path | None) -> str:

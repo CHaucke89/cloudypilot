@@ -8,7 +8,7 @@ import raylib_nb as rl
 from openpilot.cloudypilot.common.screen_saver import ALWAYS_ON
 from openpilot.common.params import Params
 from openpilot.system.ui.cloudypilot.lib import nord
-from openpilot.system.ui.cloudypilot.widgets.screen_saver_scenes import SCREEN_HEIGHT, DriftingClouds, RoadReplay, WanderingClock
+from openpilot.system.ui.cloudypilot.widgets.screen_saver_scenes import SCREEN_HEIGHT, DriftingClouds, RoadReplay, SteeringTrace, WanderingClock
 from openpilot.system.ui.lib.application import gui_app, FontWeight
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.sunnypilot.widgets.screen_saver import ScreenSaverSP
@@ -44,12 +44,18 @@ class ScreenSaverAnimation(IntEnum):
   BOUNCE_ROTATE = 2
   CLOUDS = 3
   ROAD = 4
+  STEERING = 5
 
 
-SCENES = {ScreenSaverAnimation.CLOUDS: DriftingClouds, ScreenSaverAnimation.ROAD: RoadReplay}
-# The road's clock stays above the horizon, where it's readable
-ROAD_CLOCK_HEIGHT = 0.4
-ROAD_CLOCK_SCALE = 0.7
+SCENES = {
+  ScreenSaverAnimation.CLOUDS: DriftingClouds,
+  ScreenSaverAnimation.ROAD: RoadReplay,
+  ScreenSaverAnimation.STEERING: SteeringTrace,
+}
+# The clock stays above the road and the trace, where it's readable
+TOP_CLOCK_SCENES = (ScreenSaverAnimation.ROAD, ScreenSaverAnimation.STEERING)
+TOP_CLOCK_HEIGHT = 0.4
+TOP_CLOCK_SCALE = 0.7
 
 
 class ScreenSaverCP(ScreenSaverSP):
@@ -64,7 +70,7 @@ class ScreenSaverCP(ScreenSaverSP):
     self.rotation = 0.0
     self._rotation_speed = 45.0 if self._is_mici else 90.0
     self.always_on = False
-    self._scene: DriftingClouds | RoadReplay | None = None
+    self._scene: DriftingClouds | RoadReplay | SteeringTrace | None = None
     self._clock: WanderingClock | None = None
 
   def initialize(self):
@@ -182,9 +188,9 @@ class ScreenSaverCP(ScreenSaverSP):
       rl.clear_background(rl.BLACK)
       self._scene.render(rect)
       if self._clock is not None:
-        on_road = self._animation == ScreenSaverAnimation.ROAD
-        area = rl.Rectangle(rect.x, rect.y, rect.width, rect.height * ROAD_CLOCK_HEIGHT) if on_road else rect
-        self._clock.render(area, rect.height / SCREEN_HEIGHT * (ROAD_CLOCK_SCALE if on_road else 1.0))
+        on_top = self._animation in TOP_CLOCK_SCENES
+        area = rl.Rectangle(rect.x, rect.y, rect.width, rect.height * TOP_CLOCK_HEIGHT) if on_top else rect
+        self._clock.render(area, rect.height / SCREEN_HEIGHT * (TOP_CLOCK_SCALE if on_top else 1.0))
       return -1
 
     if self._animation != ScreenSaverAnimation.BOUNCE_ROTATE:

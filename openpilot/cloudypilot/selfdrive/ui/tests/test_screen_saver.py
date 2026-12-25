@@ -11,7 +11,8 @@ from openpilot.selfdrive.ui.sunnypilot.ui_state import DeviceSP
 from openpilot.system.ui.cloudypilot.widgets import screen_saver, screen_saver_scenes as scenes
 from openpilot.system.ui.cloudypilot.widgets.screen_saver import ScreenSaverAnimation, ScreenSaverCP
 
-ROAD = {"drive": "a", "step": 5.0, "speed": [20.0] * 400, "curvature": [0.01] * 400}
+ROAD = {"drive": "a", "step": 5.0, "speed": [20.0] * 400, "curvature": [0.01] * 400,
+        "steering": {"step": 0.1, "requested": [None] * 300 + [2.0] * 300, "actual": [2.0] * 600}}
 
 
 class TestScreenSaver(OpenpilotTestCase):
@@ -70,3 +71,28 @@ class TestScreenSaver(OpenpilotTestCase):
       road._position = road._distance[-1] - 10
       road._update()
       assert road._position == 0.0
+
+  def _draw_trace(self, position, road=ROAD):
+    with patch.object(scenes.subprocess, "Popen"), patch.object(scenes, "load_road", return_value=road), patch.object(scenes, "rl") as rl, \
+         patch.object(scenes.nord, "alpha", side_effect=lambda color, _: color), patch.object(scenes, "draw_polygon") as draw:
+      rl.get_frame_time.return_value = 0.0
+      trace = scenes.SteeringTrace()
+      trace._position = position
+      trace.render(Mock(x=0, y=0, width=2160, height=1080))
+    for call in draw.call_args_list:
+      assert np.isfinite(call.args[1]).all()
+    lines = [call.args[1] for call in draw.call_args_list if "gradient" in call.kwargs]
+    return [(line[:, 0].min(), line[:, 0].max()) for line in lines], len(draw.call_args_list) - len(lines)
+
+  def test_trace_only_shows_a_request_while_steering_is_on(self):
+    lines, dots = self._draw_trace(20.0)
+    assert (len(lines), dots) == (1, 1)
+    (requested, actual), dots = self._draw_trace(40.0)
+    assert dots == 2
+    self.assertAlmostEqual(requested[1], actual[1], delta=5)
+    self.assertAlmostEqual(requested[1] - requested[0], 10 * scenes.SteeringTrace.PX_PER_S, delta=20)
+
+  @parameterized.expand([(0.0,), (0.05,), (0.1,), (59.9,)])
+  def test_trace_draws_at_either_end(self, position):
+    self._draw_trace(position)
+    self._draw_trace(position, road=None)
