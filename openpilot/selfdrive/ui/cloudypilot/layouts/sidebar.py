@@ -5,6 +5,7 @@ from collections.abc import Callable
 from openpilot.cereal import log
 from openpilot.selfdrive.ui.ui_state import ChestnutState, ui_state
 from openpilot.system.ui.cloudypilot.lib import nord
+from openpilot.system.ui.cloudypilot.lib.cloud import draw_cloud
 from openpilot.system.ui.lib.application import gui_app, FontWeight, MouseEvent, MousePos, FONT_SCALE
 from openpilot.system.ui.lib.multilang import tr, tr_noop
 from openpilot.system.ui.lib.text_measure import measure_text_cached
@@ -41,8 +42,6 @@ TILE_SLIDE_RATE = 0.3
 
 SETTINGS_BTN = rl.Rectangle(50, 35, 200, 117)
 HOME_BTN = rl.Rectangle(60, 860, 180, 180)
-CLOUD_BASE = (-90, -1, 180, 64)  # x, y, width, height from the cloud's center
-CLOUD_PUFFS = ((-32, -3, 36), (18, -15, 48))  # x, y, radius from the cloud's center
 BOOKMARK_CLOUD_SCALE = 0.62
 
 # Upstream's strings are uppercase and translated that way, so only untranslated ones are recased
@@ -448,9 +447,9 @@ class SidebarCP(Widget, SidebarSP):
     elif ui_state.started:
       pressed = mouse_down and rl.check_collision_point_rec(mouse_pos, HOME_BTN)
       rl.draw_circle_v(center, HOME_BTN.width / 2, Colors.ICON_PRESSED if pressed else Colors.ICON)
-      self._draw_cloud(center, BOOKMARK_CLOUD_SCALE, nord.BACKGROUND)
+      draw_cloud(center, BOOKMARK_CLOUD_SCALE, nord.BACKGROUND)
     else:
-      self._draw_cloud(center, 1.0, Colors.CLOUD)
+      draw_cloud(center, 1.0, Colors.CLOUD)
 
     # Microphone button
     if self._recording_audio:
@@ -462,14 +461,6 @@ class SidebarCP(Widget, SidebarSP):
       rl.draw_rectangle_rounded(self._mic_indicator_rect, 1, 10, bg_color)
       rl.draw_texture_ex(self._mic_img, rl.Vector2(self._mic_indicator_rect.x + (self._mic_indicator_rect.width - self._mic_img.width) / 2,
                          self._mic_indicator_rect.y + (self._mic_indicator_rect.height - self._mic_img.height) / 2), 0.0, 1.0, Colors.TEXT)
-
-  @staticmethod
-  def _draw_cloud(center: rl.Vector2, scale: float, color: rl.Color):
-    x, y, width, height = (v * scale for v in CLOUD_BASE)
-    rl.draw_rectangle_rounded(rl.Rectangle(center.x + x, center.y + y, width, height), 1.0, 20, color)
-    for puff in CLOUD_PUFFS:
-      x, y, radius = (v * scale for v in puff)
-      rl.draw_circle_v(rl.Vector2(center.x + x, center.y + y), radius, color)
 
   def _draw_network_indicator(self, rect: rl.Rectangle):
     if not ui_state.sidebar_show_network:

@@ -2,8 +2,8 @@ import datetime
 
 from openpilot.common.parameterized import parameterized
 from openpilot.common.test import OpenpilotTestCase
-from openpilot.selfdrive.ui.cloudypilot.widgets.clock import TIME_ZONES, format_date, format_time, local_now
 from openpilot.selfdrive.ui.cloudypilot.widgets.status import device_status
+from openpilot.system.ui.cloudypilot.lib.clock import TIME_ZONES, format_date, format_time, local_now
 
 READY = {"alert_count": 0, "connected": True, "hot": False, "always_offroad": False, "enabled": True}
 

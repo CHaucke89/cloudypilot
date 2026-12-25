@@ -5,8 +5,10 @@ from enum import IntEnum
 
 import raylib_nb as rl
 
+from openpilot.cloudypilot.common.screen_saver import ALWAYS_ON
 from openpilot.common.params import Params
 from openpilot.system.ui.cloudypilot.lib import nord
+from openpilot.system.ui.cloudypilot.widgets.screen_saver_scenes import SCREEN_HEIGHT, DriftingClouds, RoadReplay, WanderingClock
 from openpilot.system.ui.lib.application import gui_app, FontWeight
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.sunnypilot.widgets.screen_saver import ScreenSaverSP
@@ -40,6 +42,14 @@ class ScreenSaverAnimation(IntEnum):
   BOUNCE = 0
   DROP = 1
   BOUNCE_ROTATE = 2
+  CLOUDS = 3
+  ROAD = 4
+
+
+SCENES = {ScreenSaverAnimation.CLOUDS: DriftingClouds, ScreenSaverAnimation.ROAD: RoadReplay}
+# The road's clock stays above the horizon, where it's readable
+ROAD_CLOCK_HEIGHT = 0.4
+ROAD_CLOCK_SCALE = 0.7
 
 
 class ScreenSaverCP(ScreenSaverSP):
@@ -53,10 +63,19 @@ class ScreenSaverCP(ScreenSaverSP):
     self._needs_new_drop = True
     self.rotation = 0.0
     self._rotation_speed = 45.0 if self._is_mici else 90.0
+    self.always_on = False
+    self._scene: DriftingClouds | RoadReplay | None = None
+    self._clock: WanderingClock | None = None
 
   def initialize(self):
     super().initialize()
+    self.always_on = self._screensaver_timeout == ALWAYS_ON
     self._animation = int(self._params.get("ScreenSaverAnimation", return_default=True))
+    self._scene = self._clock = None
+    if self._animation in SCENES:
+      self._scene = SCENES[ScreenSaverAnimation(self._animation)]()
+      if self._params.get_bool("ScreenSaverClock"):
+        self._clock = WanderingClock(self._params.get("TimeZone", return_default=True), self._params.get_bool("IsMetric"))
 
   def _next_color(self) -> rl.Color:
     return random.choice([color for color in TEXT_COLORS if color is not self.color])
@@ -70,9 +89,12 @@ class ScreenSaverCP(ScreenSaverSP):
     self.logo_width = text_size.x
     self.logo_height = text_size.y
 
-    if self._start_time and time.monotonic() - self._start_time > self._screensaver_timeout:
+    if not self.always_on and self._start_time and time.monotonic() - self._start_time > self._screensaver_timeout:
       self._dismiss = True
       self._start_time = None
+
+    if self._scene is not None:
+      return
 
     dt = rl.get_frame_time()
 
@@ -155,6 +177,16 @@ class ScreenSaverCP(ScreenSaverSP):
       self._needs_new_drop = True
 
   def _render(self, rect: rl.Rectangle):
+    if self._scene is not None:
+      self.set_rect(rect)
+      rl.clear_background(rl.BLACK)
+      self._scene.render(rect)
+      if self._clock is not None:
+        on_road = self._animation == ScreenSaverAnimation.ROAD
+        area = rl.Rectangle(rect.x, rect.y, rect.width, rect.height * ROAD_CLOCK_HEIGHT) if on_road else rect
+        self._clock.render(area, rect.height / SCREEN_HEIGHT * (ROAD_CLOCK_SCALE if on_road else 1.0))
+      return -1
+
     if self._animation != ScreenSaverAnimation.BOUNCE_ROTATE:
       return super()._render(rect)
 

@@ -1,6 +1,8 @@
 # cloudypilot additions to sunnylink's settings_ui.json, applied at load time so the
 # upstream definition (and its settings_ui_src/ compiler roundtrip) stays untouched.
 
+from openpilot.cloudypilot.common.screen_saver import DURATIONS, duration_label
+
 STEER_RATIO_SECTION = {
   "id": "steer_ratio",
   "title": "Steer Ratio",
@@ -42,6 +44,12 @@ SECTIONS_CP = [
 ]
 
 
+# item key -> options
+OPTIONS_CP = {
+  "ScreenSaverTimeout": [{"value": seconds, "label": duration_label(seconds)} for seconds in DURATIONS],
+}
+
+
 def apply_settings_ui_cp(schema: dict) -> None:
   panels = {panel["id"]: panel for panel in schema.get("panels", [])}
   for panel_id, section, after_id in SECTIONS_CP:
@@ -54,3 +62,9 @@ def apply_settings_ui_cp(schema: dict) -> None:
     ids = [s["id"] for s in sections]
     idx = ids.index(after_id) + 1 if after_id in ids else len(sections)
     sections.insert(idx, section)
+
+  for panel in panels.values():
+    for section in panel.get("sections", []):
+      for item in section.get("items", []):
+        if item["key"] in OPTIONS_CP:
+          item["options"] = OPTIONS_CP[item["key"]]

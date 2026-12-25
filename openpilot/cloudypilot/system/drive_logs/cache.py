@@ -14,6 +14,7 @@ CACHE_DIR = Path(Paths.comma_home()) / "drive_logs" if PC else Path("/data/cloud
 CACHE_VERSION = 2
 # Bump only when compare() can't use older records anymore, since they outlive the logs they came from
 TUNING_VERSION = 1
+ROAD_VERSION = 1
 
 
 def log_key(log_path: Path | None) -> str:
@@ -95,3 +96,20 @@ def read_tuning(drive: str, directory: Path | None = None) -> dict[str, Any] | N
 def load_tuning(directory: Path | None = None) -> dict[str, dict[str, Any]]:
   drives = [path.stem for path in _tuning_dir(directory).glob("*.json")]
   return {drive: record for drive in drives if (record := read_tuning(drive, directory))}
+
+
+def _road_path(directory: Path | None) -> Path:
+  # In its own folder, since prune() deletes anything here that isn't named after a drive
+  return (directory or CACHE_DIR) / "road" / "last.json"
+
+
+def save_road(road: dict[str, Any], directory: Path | None = None) -> None:
+  _write_json(_road_path(directory), {"version": ROAD_VERSION, **road})
+
+
+def load_road(directory: Path | None = None) -> dict[str, Any] | None:
+  try:
+    road = json.loads(_road_path(directory).read_text())
+    return road if road["version"] == ROAD_VERSION else None
+  except (OSError, ValueError, KeyError):
+    return None

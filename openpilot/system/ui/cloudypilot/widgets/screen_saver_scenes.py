@@ -1,0 +1,171 @@
+import math
+import random
+import subprocess
+import sys
+import time
+
+import numpy as np
+import raylib_nb as rl
+
+from openpilot.cloudypilot.system.drive_logs.cache import load_road
+from openpilot.common.basedir import BASEDIR
+from openpilot.common.time_helpers import system_time_valid
+from openpilot.system.ui.cloudypilot.lib import nord
+from openpilot.system.ui.cloudypilot.lib.clock import format_date, format_time, local_now
+from openpilot.system.ui.cloudypilot.lib.cloud import CLOUD_WIDTH, draw_cloud
+from openpilot.system.ui.lib.application import gui_app, FontWeight
+from openpilot.system.ui.lib.polygon import Gradient, draw_polygon
+from openpilot.system.ui.lib.text_measure import measure_text_cached
+
+SCREEN_HEIGHT = 1080  # sizes and speeds below are for a screen this tall
+
+
+class DriftingClouds:
+  # count, size, speed in px/s, brightness; far to near
+  LAYERS = ((5, 1.4, 16, 0.25), (3, 2.3, 34, 0.5), (2, 3.3, 62, 0.8))
+  TOP, BOTTOM = 200, 880
+  BOB_PX = 12
+
+  def __init__(self):
+    self._start_time = time.monotonic()
+    self._clouds = []
+    for count, size, speed, brightness in self.LAYERS:
+      color = nord.mix(rl.BLACK, nord.NORD3, brightness)
+      for i in range(count):
+        self._clouds.append(((i + random.uniform(0, 0.5)) / count, random.uniform(self.TOP, self.BOTTOM), size, speed, color))
+
+  def render(self, rect: rl.Rectangle):
+    t = time.monotonic() - self._start_time
+    scale = rect.height / SCREEN_HEIGHT
+    width = rect.width / scale
+    for offset, y, size, speed, color in self._clouds:
+      span = width + CLOUD_WIDTH * size
+      x = (offset * span + speed * t) % span - CLOUD_WIDTH * size / 2
+      y += math.sin(0.4 * t + offset * math.tau) * self.BOB_PX
+      draw_cloud(rl.Vector2(rect.x + x * scale, rect.y + y * scale), size * scale, color)
+
+
+class RoadReplay:
+  AHEAD_M = 150.0
+  STEP_M = 0.5
+  NEAR_M = 1.8
+  MAX_HEADING = 1.3  # past this the road leaves the side of the screen
+  CAMERA_HEIGHT_M = 1.35
+  FOCAL_PX = 1050
+  HORIZON = 400
+  # The view sways so that a straight road doesn't light the same pixels for minutes
+  SWAY_X, SWAY_Y = 260, 35
+  SWAY_X_S, SWAY_Y_S = 95, 70
+  FADE_S = 1.5
+  MIN_SPEED = 5.0
+
+  PATH = (-0.85, 0.85)
+  SOLID_LINES = ((-5.5, -5.35), (1.8, 1.95))
+  DASHED_LINE = (-1.95, -1.8)
+  DASH_M, DASH_EVERY_M = 5.0, 12.0
+
+  def __init__(self):
+    self._load()
+    self._worker: subprocess.Popen | None = subprocess.Popen([sys.executable, "-m", "openpilot.cloudypilot.system.drive_logs.worker", "road"],
+                                                             cwd=BASEDIR)
+
+  def _load(self):
+    road = load_road()
+    self._drive = road["drive"] if road is not None else None
+    if road is not None:
+      self._speed, self._curvature = np.array(road["speed"]), np.array(road["curvature"])
+      self._distance = np.arange(len(self._speed)) * road["step"]
+    else:
+      self._distance = np.arange(0.0, 6000.0, 5.0)
+      self._speed = np.full(len(self._distance), 22.0)
+      self._curvature = 0.0085 * np.sin(self._distance / 95) + 0.005 * np.sin(self._distance / 41 + 1)
+    self._position = random.uniform(0, self._distance[-1] / 2)
+    self._start_time = time.monotonic()
+
+  def _update(self):
+    if self._worker is not None and self._worker.poll() is not None:
+      self._worker = None
+      road = load_road()
+      if road is not None and road["drive"] != self._drive:
+        self._load()
+
+    self._position += max(np.interp(self._position, self._distance, self._speed), self.MIN_SPEED) * rl.get_frame_time()
+    if self._position + self.AHEAD_M > self._distance[-1]:
+      self._position = 0.0
+      self._start_time = time.monotonic()
+
+  def render(self, rect: rl.Rectangle):
+    self._update()
+    t = time.monotonic() - self._start_time
+    scale = rect.height / SCREEN_HEIGHT
+    fade = min(t / self.FADE_S, 1.0)
+    center_x = rect.width / 2 + self.SWAY_X * scale * math.sin(math.tau * t / self.SWAY_X_S)
+    horizon = (self.HORIZON + self.SWAY_Y * math.sin(math.tau * t / self.SWAY_Y_S)) * scale
+
+    ahead = np.arange(0, self.AHEAD_M, self.STEP_M)
+    heading = np.cumsum(np.interp(self._position + ahead, self._distance, self._curvature)) * self.STEP_M
+    turned_away = np.flatnonzero(np.abs(heading) > self.MAX_HEADING)
+    if len(turned_away):
+      ahead, heading = ahead[:turned_away[0]], heading[:turned_away[0]]
+    x = np.cumsum(np.sin(heading)) * self.STEP_M
+    z = np.cumsum(np.cos(heading)) * self.STEP_M + self.NEAR_M - self.STEP_M
+
+    def edge(at: np.ndarray, side: float) -> np.ndarray:
+      h = np.interp(at, ahead, heading)
+      depth = np.maximum(np.interp(at, ahead, z) - side * np.sin(h), self.NEAR_M / 2)
+      across = np.interp(at, ahead, x) + side * np.cos(h)
+      return np.column_stack((rect.x + center_x + self.FOCAL_PX * scale * across / depth,
+                              rect.y + horizon + self.FOCAL_PX * scale * self.CAMERA_HEIGHT_M / depth))
+
+    def band(at: np.ndarray, sides: tuple[float, float], gradient: Gradient):
+      draw_polygon(rect, np.vstack((edge(at, sides[0]), edge(at, sides[1])[::-1])), gradient=gradient)
+
+    def gradient(near: rl.Color, middle: rl.Color) -> Gradient:
+      top = 1 - horizon / rect.height
+      colors = [nord.alpha(near, round(near.a * fade)), nord.alpha(middle, round(middle.a * fade)), nord.alpha(middle, 0)]
+      return Gradient(start=(0.0, 1.0), end=(0.0, 0.0), colors=colors, stops=[0.0, top * 0.7, top])
+
+    band(ahead, self.PATH, gradient(nord.alpha(nord.NORD8, 200), nord.alpha(nord.NORD10, 100)))
+    line = gradient(nord.NORD4, nord.alpha(nord.NORD4, 90))
+    for sides in self.SOLID_LINES:
+      band(ahead, sides, line)
+    first = -(self._position % self.DASH_EVERY_M)
+    for start in np.arange(first, ahead[-1], self.DASH_EVERY_M):
+      near, far = max(start, 0.0), min(start + self.DASH_M, ahead[-1])
+      if far > near:
+        band(np.linspace(near, far, 4), self.DASHED_LINE, line)
+
+
+class WanderingClock:
+  MOVE_EVERY_S = 60
+  FADE_S = 1.2
+  TIME_SIZE, DATE_SIZE = 280, 58
+  MARGIN = 60
+
+  def __init__(self, time_zone: str, use_24h: bool):
+    self._time_zone, self._use_24h = time_zone, use_24h
+    self._start_time = time.monotonic()
+    self._spot_index = -1
+    self._spot = (0.0, 0.0)
+
+  def render(self, rect: rl.Rectangle, scale: float):
+    if not system_time_valid():
+      return
+
+    index, t = divmod(time.monotonic() - self._start_time, self.MOVE_EVERY_S)
+    if index != self._spot_index:
+      self._spot_index = index
+      self._spot = (random.random(), random.random())
+    alpha = round(255 * min(t / self.FADE_S, (self.MOVE_EVERY_S - t) / self.FADE_S, 1.0))
+
+    now = local_now(self._time_zone)
+    font = gui_app.font(FontWeight.MEDIUM)
+    lines = [(format_time(now, self._use_24h), round(self.TIME_SIZE * scale), nord.NORD4),
+             (format_date(now), round(self.DATE_SIZE * scale), nord.NORD9)]
+    sizes = [measure_text_cached(font, text, size, 0) for text, size, _ in lines]
+    margin = self.MARGIN * scale
+    x = rect.x + margin + self._spot[0] * max(rect.width - 2 * margin - max(size.x for size in sizes), 0)
+    y = rect.y + margin + self._spot[1] * max(rect.height - 2 * margin - sum(size.y for size in sizes), 0)
+    for (text, font_size, color), size in zip(lines, sizes, strict=True):
+      rl.draw_text_ex(font, text, rl.Vector2(x, y), font_size, 0, nord.alpha(color, alpha))
+      y += size.y

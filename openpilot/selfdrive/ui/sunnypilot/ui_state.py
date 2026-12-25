@@ -230,6 +230,7 @@ class DeviceSP:
 
   def _set_awake(self, on: bool, _ui_state):
     self._blocked_by_screensaver = False
+    always_on_started = False
 
     if not on and _ui_state.screensaver_enabled:
       if _ui_state.screensaver.was_dismissed:
@@ -240,11 +241,13 @@ class DeviceSP:
         _ui_state.screensaver.initialize()
         gui_app.push_widget(_ui_state.screensaver)
         self._blocked_by_screensaver = True
+        # the device never sleeps after this
+        always_on_started = _ui_state.screensaver.always_on
     else:
       self.dismiss_screensaver(_ui_state)
 
     # blocked runs every frame, so write only when actually sleeping
-    if _ui_state.boot_offroad_mode == 1 and not on and not self._blocked_by_screensaver:
+    if _ui_state.boot_offroad_mode == 1 and not on and (not self._blocked_by_screensaver or always_on_started):
       _ui_state.params.put_bool("OffroadMode", True)
 
   def dismiss_screensaver(self, _ui_state) -> None:
