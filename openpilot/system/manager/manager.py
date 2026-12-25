@@ -22,7 +22,7 @@ from openpilot.common.hardware.hw import Paths
 
 from openpilot.sunnypilot.system.params_migration import run_migration
 
-from openpilot.cloudypilot.system.manager.hash import get_device_hash, is_owner_device, set_authorized_hash, compare_hashes
+from openpilot.cloudypilot.system.manager.hash import SerialHash
 
 
 def manager_auth(serial, build_metadata) -> None:
@@ -32,16 +32,17 @@ def manager_auth(serial, build_metadata) -> None:
   # so it's quite easy to circumvent with some basic know-how. Be safe!
 
   params = Params()
+  sh = SerialHash()
   authorized_hash = params.get("AuthorizedHash")
-  device_hash = get_device_hash(serial)
+  device_hash = sh.get_device_hash(serial)
 
-  if authorized_hash is None and is_owner_device(device_hash):
-    set_authorized_hash(device_hash, params)
+  if authorized_hash is None and sh.is_owner_device(device_hash):
+    sh.set_authorized_hash(device_hash, params)
     authorized_hash = params.get("AuthorizedHash")
 
   if build_metadata.channel_type == "development" and os.environ.get("GITHUB_ACTIONS") != "true":
     print("Development branch found. Checking serial number hash.")
-    compare_hashes(device_hash, authorized_hash)
+    sh.compare_hashes(device_hash, authorized_hash)
 
 
 def manager_init() -> None:
