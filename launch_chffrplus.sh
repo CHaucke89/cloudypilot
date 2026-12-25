@@ -129,6 +129,13 @@ function launch {
   ln -sfn teleoprtc_repo/teleoprtc teleoprtc
   ln -sfn tinygrad_repo/tinygrad tinygrad
 
+  # ~/ is too small to hold the server needed to connect these via ssh.
+  # symlink to /data/ where there's plenty of room, and it's persistent.
+  mkdir -p /data/.claude
+  mkdir -p /data/.zed_server
+  ln -sfT /data/.claude "$HOME/.claude"
+  ln -sfT /data/.zed_server "$HOME/.zed_server"
+
   # hardware specific init
   if [ -f /AGNOS ]; then
     agnos_init
