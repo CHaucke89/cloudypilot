@@ -1,0 +1,321 @@
+/* Nord, except the light mode chart colors: Nord's accents are too alike there to tell lines apart */
+:root {
+  color-scheme: light dark;
+  --page: #eceff4;
+  --surface: #ffffff;
+  --control: #e5e9f0;
+  --text: #2e3440;
+  --muted: #4c566a;
+  --grid: #e5e9f0;
+  --axis: #b8c0cf;
+  --requested: #257de0;
+  --sent: #f47230;
+  --actual: #00b894;
+  --single: #257de0;
+  --engaged: #257de0;
+  --steering-only: #84b9f3;
+  --cruise-only: #8a8a8a;
+  --critical: #dc3c3d;
+  --warning: #fbb315;
+  --serious: #f18a59;
+  --driver: #4c566a;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #2e3440;
+    --surface: #3b4252;
+    --control: #4c566a;
+    --text: #eceff4;
+    --muted: #aeb4bf;
+    --grid: #4c566a;
+    --axis: #7b8494;
+    --requested: #88c0d0;
+    --sent: #d08770;
+    --actual: #ebcb8b;
+    --single: #88c0d0;
+    --engaged: #88c0d0;
+    --steering-only: #5e81ac;
+    --cruise-only: #aeb4bf;
+    --critical: #d57b84;
+    --warning: #ebcb8b;
+    --serious: #d08770;
+    --driver: #aeb4bf;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font: 16px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+main {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top) + 16px) calc(env(safe-area-inset-right) + 16px)
+           calc(env(safe-area-inset-bottom) + 32px) calc(env(safe-area-inset-left) + 16px);
+}
+
+h1 {
+  font-size: 24px;
+  margin: 8px 0 4px;
+}
+
+h2 {
+  font-size: 17px;
+  margin: 0;
+}
+
+h3 {
+  font-size: 15px;
+  margin: 0;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: var(--control);
+  border: 0;
+  border-radius: 8px;
+  min-height: 40px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
+
+button[aria-pressed="true"] {
+  background: var(--text);
+  color: var(--page);
+}
+
+button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--requested);
+  outline-offset: 2px;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.nav {
+  display: inline-block;
+  padding: 8px 0;
+}
+
+.notice {
+  margin: 12px 0;
+}
+
+.card {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 16px;
+  margin: 16px 0;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.rows {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  background: var(--surface);
+  border-radius: 12px;
+}
+
+.rows > li + li {
+  border-top: 1px solid var(--grid);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  width: 100%;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  text-align: left;
+  text-decoration: none;
+}
+
+.row.event {
+  grid-template-columns: 16px 56px minmax(0, 1fr);
+}
+
+.row[aria-current="true"] {
+  background: color-mix(in srgb, var(--requested) 12%, transparent);
+}
+
+.time {
+  font-variant-numeric: tabular-nums;
+}
+
+.message {
+  overflow-wrap: anywhere;
+}
+
+.mark {
+  align-self: start;
+  margin-top: 6px;
+  width: 12px;
+  height: 12px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin-top: 12px;
+  font-size: 14px;
+}
+
+.legend b {
+  font-variant-numeric: tabular-nums;
+}
+
+.key {
+  display: inline-block;
+  width: 14px;
+  height: 0;
+  margin-right: 6px;
+  border-top: 2px solid;
+  vertical-align: middle;
+}
+
+.key.band {
+  height: 10px;
+  border: 0;
+  border-radius: 2px;
+}
+
+svg {
+  display: block;
+  width: 100%;
+}
+
+svg text {
+  fill: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.plots {
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.plots.loading {
+  opacity: 0.4;
+}
+
+.timeline {
+  cursor: pointer;
+}
+
+pre {
+  overflow-x: auto;
+  font-size: 12px;
+}
+
+.swatch {
+  display: inline-block;
+  width: auto;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.metric {
+  margin-top: 24px;
+}
+
+.readout {
+  min-height: 20px;
+  margin: 4px 0 0;
+}
+
+.track {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+.track .name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.track b {
+  font-variant-numeric: tabular-nums;
+}
+
+.track svg {
+  grid-column: 1 / -1;
+  touch-action: pan-y;
+}
+
+.version {
+  padding: 12px 16px;
+}
+
+summary {
+  cursor: pointer;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+th, td {
+  padding: 6px 0 6px 8px;
+  text-align: right;
+  font-weight: normal;
+  white-space: nowrap;
+}
+
+thead th {
+  color: var(--muted);
+  vertical-align: bottom;
+  white-space: normal;
+}
+
+th:first-child {
+  padding-left: 0;
+  text-align: left;
+}
