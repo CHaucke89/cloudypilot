@@ -555,8 +555,8 @@ class SelfdriveD:
       if be.type == ButtonType.gapAdjustCruise:
         self.gap_adjust_cruise_timer = 1 if be.pressed else 0
 
-    # MADS can be steering while selfdrived itself is disabled
-    engaged = self.enabled or self.mads.active
+    # MADS can be steering while selfdrived itself is disabled, or paused and about to resume. In Park it only stays paused.
+    engaged = self.enabled or (self.mads.enabled and CS.gearShifter != car.CarState.GearShifter.park)
     if self.gap_adjust_cruise_timer == GAP_ADJUST_LONG_PRESS and not engaged:
       self.params.put_bool("DoSoftReboot", True)
 
