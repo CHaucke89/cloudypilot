@@ -8,7 +8,7 @@ cloudypilot is a personal fork of [sunnypilot](https://github.com/sunnypilot/sun
 
 <img width="720" alt="cloudypilot home screen" src="docs/screenshots/home.webp" />
 
-*The home screen: active model, instant updates, device power controls, and quick toggles.*
+*The home screen: clock, device status, driving model, software updates, power button, and quick toggles.*
 
 ## Safety-critical changes and risk
 
