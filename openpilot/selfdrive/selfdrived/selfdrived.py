@@ -533,18 +533,7 @@ class SelfdriveD:
     if CS.gearShifter == car.CarState.GearShifter.park and self.mads.enabled:
       self.events.remove(EventName.canBusMissing)
 
-    # track gapAdjustCruise hold duration; long-hold triggers a soft reboot and suppresses the short-press action below
-    GAP_ADJUST_LONG_PRESS = int(2. / DT_CTRL)  # 2.0s
-    was_long_press = self.gap_adjust_cruise_timer >= GAP_ADJUST_LONG_PRESS
-
-    if self.gap_adjust_cruise_timer > 0:
-      self.gap_adjust_cruise_timer += 1
-    for be in CS.buttonEvents:
-      if be.type == ButtonType.gapAdjustCruise:
-        self.gap_adjust_cruise_timer = 1 if be.pressed else 0
-
-    if self.gap_adjust_cruise_timer == GAP_ADJUST_LONG_PRESS:
-      self.params.put_bool("DoSoftReboot", True)
+    was_long_press = self.update_gap_adjust_hold(CS)
 
     # decrement personality on distance button press
     if self.CP.openpilotLongitudinalControl:
@@ -554,6 +543,24 @@ class SelfdriveD:
         self.events.add(EventName.personalityChanged)
 
     self.icbm.run(CS, self.sm['carControl'], self.sm['longitudinalPlanSP'], self.is_metric)
+
+  def update_gap_adjust_hold(self, CS) -> bool:
+    """Soft reboots on a long distance button hold, returns whether the press was already a long one."""
+    GAP_ADJUST_LONG_PRESS = int(2. / DT_CTRL)  # 2.0s
+    was_long_press = self.gap_adjust_cruise_timer >= GAP_ADJUST_LONG_PRESS
+
+    if self.gap_adjust_cruise_timer > 0:
+      self.gap_adjust_cruise_timer += 1
+    for be in CS.buttonEvents:
+      if be.type == ButtonType.gapAdjustCruise:
+        self.gap_adjust_cruise_timer = 1 if be.pressed else 0
+
+    # MADS can be steering while selfdrived itself is disabled, or paused and about to resume. In Park it only stays paused.
+    engaged = self.enabled or (self.mads.enabled and CS.gearShifter != car.CarState.GearShifter.park)
+    if self.gap_adjust_cruise_timer == GAP_ADJUST_LONG_PRESS and not engaged:
+      self.params.put_bool("DoSoftReboot", True)
+
+    return was_long_press
 
   def data_sample(self):
     _car_state = messaging.recv_one(self.car_state_sock)
