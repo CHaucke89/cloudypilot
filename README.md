@@ -1,17 +1,19 @@
-<picture>
-  <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-light.webp" />
-  <img width="560" alt="cloudypilot" src="docs/assets/banner-dark.webp" />
-</picture>
-
-# cloudypilot
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-light.webp" />
+    <img width="560" alt="cloudypilot" src="docs/assets/banner-dark.webp" />
+  </picture>
+</p>
 
 cloudypilot is a personal fork of [sunnypilot](https://github.com/sunnypilot/sunnypilot), itself a fork of [openpilot](https://github.com/commaai/openpilot). It adds a dashboard home screen, a customizable sidebar, a Remote UI you can open in a browser, and a drive log viewer. The project is primarily maintained for personal use, but you're welcome to use anything you find here however you see fit.
 
 > **This is a potentially unsafe fork.** cloudypilot is not affiliated with, endorsed by, or supported by sunnypilot, comma.ai, or the openpilot developers.
 
-<img width="720" alt="cloudypilot home screen" src="docs/screenshots/home.webp" />
-
-*The home screen: clock, device status, driving model, software updates, power button, and quick toggles.*
+<p align="center">
+  <img width="720" alt="cloudypilot home screen" src="docs/screenshots/home.webp" />
+  <br />
+  <em>The home screen: clock, device status, driving model, software updates, power button, and quick toggles.</em>
+</p>
 
 ## Safety-critical changes and risk
 
@@ -83,9 +85,11 @@ The **Personalize** panel in Settings controls which status tiles appear in the 
 
 Once four tiles are on, the rest are disabled until one is turned off.
 
-<img width="360" alt="Three sidebar tile layouts" src="docs/screenshots/sidebar-tiles.webp" />
-
-*Pick up to four tiles and arrange them however you like.*
+<p align="center">
+  <img width="360" alt="Three sidebar tile layouts" src="docs/screenshots/sidebar-tiles.webp" />
+  <br />
+  <em>Pick up to four tiles and arrange them however you like.</em>
+</p>
 
 To reorder the tiles while parked, hold one for half a second until it lifts, then drag it to a new spot. The order is saved, and hidden tiles keep their place for when they're turned back on.
 
@@ -115,9 +119,11 @@ To view and interact with the comma device remotely:
 2. Connect to the same Wi-Fi network as the device.
 3. Open `http://<device-ip>:8081` in your browser.
 
-<img width="640" alt="Remote UI on a phone" src="docs/screenshots/remote-ui.webp" />
-
-*Change settings from your phone with Remote UI.*
+<p align="center">
+  <img width="640" alt="Remote UI on a phone" src="docs/screenshots/remote-ui.webp" />
+  <br />
+  <em>Change settings from your phone with Remote UI.</em>
+</p>
 
 To see how many clients are connected, turn on the **Remote UI** sidebar tile in the **Personalize** panel.
 
