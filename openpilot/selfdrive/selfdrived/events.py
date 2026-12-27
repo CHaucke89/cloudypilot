@@ -177,7 +177,7 @@ def modeld_lagging_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubM
 
 
 def joystick_alert(CP: car.CarParams, CS: car.CarState, sm: messaging.SubMaster, metric: bool, soft_disable_time: int, personality) -> Alert:
-  if sm['carControl'].enabled and not sm['carControl'].latActive:
+  if not sm['controlsState'].lateralControlState.debugState.active:
     return Alert("Joystick Mode", "Steering Off, Check Controller",
                  AlertStatus.userPrompt, AlertSize.mid,
                  Priority.LOW, VisualAlert.none, AudibleAlert.prompt, .2)

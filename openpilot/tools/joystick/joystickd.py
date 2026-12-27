@@ -38,7 +38,8 @@ def joystickd_thread():
     CC.enabled = sm['selfdriveState'].enabled
     CC.latActive = sm['selfdriveState'].active and not sm['carState'].steerFaultTemporary and not sm['carState'].steerFaultPermanent
     # centered axes would hold a car's wheel straight through a curve, so a lost joystick releases it
-    CC.latActive = CC.latActive and (CP.notCar or not should_reset_joystick)
+    joystick_active = CP.notCar or not should_reset_joystick
+    CC.latActive = CC.latActive and joystick_active
     CC.longActive = CC.enabled and not any(e.overrideLongitudinal for e in sm['onroadEvents']) and CP.openpilotLongitudinalControl
     CC.cruiseControl.override = CC.enabled and not CC.longActive and CP.openpilotLongitudinalControl
     CC.cruiseControl.cancel = sm['carState'].cruiseState.enabled and (not CC.enabled or not CP.pcmCruise)
@@ -68,7 +69,7 @@ def joystickd_thread():
     cs_msg = messaging.new_message('controlsState')
     cs_msg.valid = True
     controlsState = cs_msg.controlsState
-    controlsState.lateralControlState.init('debugState')
+    controlsState.lateralControlState.init('debugState').active = joystick_active
 
     lp = sm['vehicleParameters']
     steer_angle_without_offset = math.radians(sm['carState'].steeringAngleDeg - lp.angleOffsetDeg)
