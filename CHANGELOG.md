@@ -3,11 +3,9 @@ cloudypilot Version 0.2.0 (2026-12-27)
 * Synced with sunnypilot master (December 18, 2026), which includes openpilot 1.0
   * See RELEASES.md for the openpilot release notes
 * Vehicle & Controls
-  * HKG angle steering: lateral acceleration and jerk limits are back to sunnypilot's values; the raised limits in 0.1.0 now apply only to the developer's own device
   * HKG angle steering: less resistance when you steer against it, and full torque when you lightly steer into a turn with it
   * HKG angle steering: low-speed steering lag is now accounted for when planning
   * HKG angle steering: steering drops out cleanly when a request is outside the safety limits
-  * Holding the distance button no longer triggers a soft reboot while engaged
 * Bluetooth Controllers
   * Pair an Xbox or other Bluetooth LE controller and test its inputs from the Bluetooth settings
   * Steer, accelerate, and brake with a paired controller in Joystick Debug Mode
