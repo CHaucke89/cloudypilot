@@ -1,4 +1,7 @@
-<img width="784" height="330" alt="cloudy_cropped" src="https://github.com/user-attachments/assets/d30bf073-b8f1-4ba7-bcc6-d2f457529b85" />
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/assets/banner-light.webp" />
+  <img width="560" alt="cloudypilot" src="docs/assets/banner-dark.webp" />
+</picture>
 
 # cloudypilot
 
