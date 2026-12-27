@@ -1,4 +1,4 @@
-"""Pairs Bluetooth LE game controllers, for the parked input test only."""
+"""Pairs Bluetooth LE game controllers, for the parked input test and Joystick Debug Mode."""
 import time
 from dataclasses import dataclass
 
@@ -47,8 +47,12 @@ def write_request(params, action: str, address: str | None = None, seq: int | No
   return request["seq"]
 
 
+def joystick_wanted(params) -> bool:
+  return params.get_bool("JoystickDebugMode") and bool(load(params))
+
+
 def session_wanted(params) -> bool:
-  return params.get(REQUEST_KEY) is not None or bool(read_state(params).get("active"))
+  return params.get(REQUEST_KEY) is not None or bool(read_state(params).get("active")) or joystick_wanted(params)
 
 
 def device_address(path: str) -> str:
@@ -83,7 +87,7 @@ class Pairing:
 
 
 class ControllerHost:
-  """Lives on the BluetoothManager thread. A saved controller stays blocked in BlueZ unless a session is active."""
+  """Lives on the BluetoothManager thread. A saved controller stays blocked in BlueZ unless it is wanted."""
 
   def __init__(self, params):
     self._params = params
@@ -91,6 +95,7 @@ class ControllerHost:
     self._seq = 0
     self._error = ""
     self._deadline: float | None = None
+    self._joystick = False
     self._scan_wanted = False
     self._scan_until: float | None = None
     self._pairing: Pairing | None = None
@@ -105,6 +110,10 @@ class ControllerHost:
     return self._deadline is not None
 
   @property
+  def wanted(self) -> bool:
+    return self.active or self._joystick
+
+  @property
   def pairing(self) -> bool:
     return self._pairing is not None
 
@@ -115,7 +124,8 @@ class ControllerHost:
 
   def step(self, now: float, allowed: bool):
     request = self._params.get(REQUEST_KEY)
-    # onroad a controller must not reach an input reader such as joystick_control
+    self._joystick = allowed and joystick_wanted(self._params)
+    # scanning and pairing take the radio from connected phones, so they stay offroad
     allowed = allowed and self._params.get_bool("IsOffroad")
     if isinstance(request, dict) and request.get("seq") != self._seq:
       self._seq = request.get("seq", 0)
@@ -187,6 +197,7 @@ class ControllerHost:
 
   def shutdown(self):
     self._close()
+    self._joystick = False
     self.publish()
 
   # *** BlueZ ***
@@ -225,7 +236,7 @@ class ControllerHost:
 
     for controller in self._saved:
       if (path := devices.get(controller["address"])) is not None:
-        self._set_blocked(bt, path, objects[path], not self.active)
+        self._set_blocked(bt, path, objects[path], not self.wanted)
     self._connected = [c["address"] for c in self._saved
                        if c["address"] in devices and _prop(objects[devices[c["address"]]], DEVICE_IFACE, "Connected")]
 

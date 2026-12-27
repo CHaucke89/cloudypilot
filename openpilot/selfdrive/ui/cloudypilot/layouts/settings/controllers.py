@@ -166,7 +166,7 @@ class ControllersLayout(Widget):
       return tr("Starting Bluetooth..."), nord.TEXT_MUTED
     if state.get("scanning"):
       return tr("Hold the controller's pair button until its light flashes fast."), nord.TEXT
-    return tr("Bluetooth LE controllers only. They connect while this screen is open and never control the car."), nord.TEXT_MUTED
+    return tr("Bluetooth LE only. Controllers connect while this screen is open or Joystick Debug Mode is on."), nord.TEXT_MUTED
 
   # *** drawing ***
 

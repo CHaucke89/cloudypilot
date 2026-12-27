@@ -141,6 +141,32 @@ class TestControllers(OpenpilotTestCase):
     self.request("open")
     assert not self.spin()["active"] and self.bus.devices[PAD]["Blocked"]
 
+  def test_joystick_mode_keeps_a_saved_controller_onroad(self, mocker):
+    self.start(mocker, SAVED)
+    self.bus.devices[PAD] = {"Connected": True, "Paired": True, "Blocked": True}
+    self.params.data |= {"JoystickDebugMode": True, "IsOffroad": False}
+    assert ctl.session_wanted(self.params)
+    state = self.spin(2)
+    assert self.host.wanted and not state["active"]
+    assert not self.bus.devices[PAD]["Blocked"] and self.bus.devices[PAD]["Connected"]
+    self.request("scan")
+    assert not self.spin(2)["scanning"] and "StartDiscovery" not in self.bus.calls()
+
+    self.params.data["JoystickDebugMode"] = False
+    self.spin()
+    assert not self.host.wanted and self.bus.devices[PAD]["Blocked"] and not self.bus.devices[PAD]["Connected"]
+
+  def test_joystick_mode_needs_bluetooth_and_a_saved_controller(self, mocker):
+    self.start(mocker)
+    self.params.data["JoystickDebugMode"] = True
+    self.spin()
+    assert not self.host.wanted and not ctl.session_wanted(self.params)
+    self.start(mocker, SAVED)
+    self.bus.devices[PAD] = {"Connected": True, "Paired": True, "Blocked": False}
+    self.params.data |= {"JoystickDebugMode": True, "BluetoothAllowed": False}
+    self.spin()
+    assert not self.host.wanted and self.bus.devices[PAD]["Blocked"]
+
   def test_going_onroad_cancels_pairing(self, mocker):
     self.start(mocker)
     self.scan()
