@@ -12,10 +12,9 @@ from openpilot.selfdrive.ui.cloudypilot.widgets.power import PowerButton
 from openpilot.selfdrive.ui.cloudypilot.widgets.quick_toggles import QuickTogglesWidget
 from openpilot.selfdrive.ui.cloudypilot.widgets.software import SoftwareWidget
 from openpilot.selfdrive.ui.cloudypilot.widgets.status import current_status
+from openpilot.selfdrive.ui.cloudypilot.widgets.wordmark import draw_wordmark
 from openpilot.selfdrive.ui.ui_state import ui_state
 
-BRAND = "cloudypilot"
-BRAND_FONT_SIZE = 48
 BRAND_SPACING = 40
 CARD_SPACING = 28
 
@@ -76,7 +75,7 @@ class HomeLayoutCP(HomeLayoutSP):
       selected = self.current_state == HomeLayoutState.ALERTS
       text = trn("{} ALERT", "{} ALERTS", self.alert_count).format(self.alert_count)
       self._render_tab(self.alert_notif_rect, text, nord.NORD11 if selected else nord.mix(nord.NORD11, nord.NORD0, 0.2))
-    gui_label(self.header_rect, BRAND, BRAND_FONT_SIZE, nord.TEXT, FontWeight.AUDIOWIDE, TextAlignment.RIGHT)
+    draw_wordmark(self.header_rect)
 
   def _render_dashboard_header(self):
     header = self.header_rect
@@ -85,7 +84,7 @@ class HomeLayoutCP(HomeLayoutSP):
     power_x = header.x + header.width - POWER_BUTTON_SIZE
     self._power_button.render(rl.Rectangle(power_x, self._rect.y + POWER_BUTTON_Y, POWER_BUTTON_SIZE, POWER_BUTTON_SIZE))
     brand_rect = rl.Rectangle(header.x, self._rect.y + POWER_BUTTON_Y, header.width - POWER_BUTTON_SIZE - BRAND_SPACING, POWER_BUTTON_SIZE)
-    gui_label(brand_rect, BRAND, BRAND_FONT_SIZE, nord.TEXT, FontWeight.AUDIOWIDE, TextAlignment.RIGHT)
+    draw_wordmark(brand_rect)
 
     self._render_pill(self.alert_notif_rect, *self._status)
     if self.update_available:
