@@ -1,4 +1,4 @@
-"""Reads a Bluetooth game controller from evdev, for display only: nothing here publishes a message."""
+"""Reads a Bluetooth game controller from evdev."""
 import fcntl
 import os
 import struct
@@ -72,6 +72,9 @@ class ControllerInput:
   @property
   def connected(self) -> bool:
     return bool(self._ranges)
+
+  def has_axis(self, role: str) -> bool:
+    return role in self._roles
 
   def axis(self, role: str) -> float:
     """-1 to 1 for sticks and the D-pad, 0 to 1 for triggers; 0 when the controller lacks it."""

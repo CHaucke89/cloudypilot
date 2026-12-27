@@ -498,7 +498,7 @@ class Daemon:
       self._telemetry_worker.stop()
 
     phones = grant_count()
-    enabled = allowed and (window.active or phones >= 1 or self._controllers.active)
+    enabled = allowed and (window.active or phones >= 1 or self._controllers.wanted)
     bt.set_enabled(enabled)
     if not enabled or bt.ready or self._controllers.pairing:
       self._retry_at = None

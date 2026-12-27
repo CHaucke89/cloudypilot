@@ -23,6 +23,16 @@ The available buttons and axes will print showing their key mappings. In general
 
 Plug the joystick into your comma three aux USB-C port. Then, SSH into the device and start `joystick_control.py`.
 
+### Bluetooth controller on your comma 3X
+
+Bluetooth LE controllers only, such as the Xbox Series X|S controller.
+
+1. Pair it in Settings → Bluetooth → Controllers, and check the sticks and triggers there.
+2. With the car off, turn on Settings → Developer → Joystick Debug Mode. It turns itself off after each drive.
+3. Turn the controller on, start the car, and engage as usual.
+
+The left stick steers. The right trigger is gas and the left trigger is brake, on cars with openpilot longitudinal control. No button disengages: use the brake pedal or the cruise button. If the controller disconnects, steering is released and an alert shows.
+
 ### Joystick on your laptop
 
 In order to use a joystick over the network, we need to run joystick_control locally from your laptop and have it send `testJoystick` packets over the network to the comma device.

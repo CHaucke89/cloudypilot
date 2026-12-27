@@ -3,12 +3,13 @@ import sys
 import argparse
 import threading
 import numpy as np
-from inputs import UnpluggedError, get_gamepad
+from inputs import UnpluggedError, devices, get_gamepad
 
 from openpilot.cereal import messaging
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
 from openpilot.common.hardware import HARDWARE, PC
+from openpilot.cloudypilot.system.bluetooth import joystick as bluetooth_joystick
 from openpilot.tools.lib.kbhit import KBHit
 
 EXPO = 0.4
@@ -117,7 +118,11 @@ def joystick_control_thread(joystick):
 
 
 def main():
-  joystick_control_thread(Joystick())
+  # inputs lists wired gamepads only
+  if devices.gamepads:
+    joystick_control_thread(Joystick())
+  else:
+    bluetooth_joystick.main()
 
 
 if __name__ == '__main__':
