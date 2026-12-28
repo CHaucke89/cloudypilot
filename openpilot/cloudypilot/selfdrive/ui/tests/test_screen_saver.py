@@ -50,6 +50,16 @@ class TestScreenSaver(OpenpilotTestCase):
     assert device._blocked_by_screensaver
     ui_state.params.put_bool.assert_called_once_with("OffroadMode", True)
 
+  @parameterized.expand([(False, False, False), (True, False, True), (False, True, True), (True, True, True)])
+  def test_clock_format(self, clock_24h, is_metric, use_24h):
+    Params().put("ScreenSaverAnimation", int(ScreenSaverAnimation.CLOUDS), block=True)
+    Params().put_bool("ScreenSaverClock", True, block=True)
+    Params().put_bool("Clock24Hour", clock_24h, block=True)
+    Params().put_bool("IsMetric", is_metric, block=True)
+    with patch.object(screen_saver, "WanderingClock") as clock:
+      self._screen_saver(300)
+    assert clock.call_args.args[1] == use_24h
+
   def test_road_switches_to_a_newly_read_drive(self):
     with patch.object(scenes.subprocess, "Popen") as popen, patch.object(scenes, "load_road", return_value=None) as load, \
          patch.object(scenes.rl, "get_frame_time", return_value=0.05):

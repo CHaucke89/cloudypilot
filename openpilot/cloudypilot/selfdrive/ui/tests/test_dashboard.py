@@ -1,7 +1,9 @@
 import datetime
+from unittest.mock import patch
 
 from openpilot.common.parameterized import parameterized
 from openpilot.common.test import OpenpilotTestCase
+from openpilot.selfdrive.ui.cloudypilot.widgets import clock
 from openpilot.selfdrive.ui.cloudypilot.widgets.status import device_status
 from openpilot.system.ui.cloudypilot.lib.clock import TIME_ZONES, format_date, format_time, local_now
 
@@ -26,6 +28,15 @@ class TestDashboard(OpenpilotTestCase):
     now = datetime.datetime(2026, 12, 24, hour, 5)
     assert format_time(now, use_24h=False) == twelve
     assert format_time(now, use_24h=True) == twenty_four
+
+  @parameterized.expand([(False, False, "5:05"), (True, False, "17:05"), (False, True, "17:05"), (True, True, "17:05")])
+  def test_home_clock_format(self, clock_24h, is_metric, text):
+    now = datetime.datetime(2026, 12, 24, 17, 5)
+    with patch.object(clock, "rl") as rl, patch.object(clock, "gui_app"), patch.object(clock, "gui_label"), \
+         patch.object(clock, "system_time_valid", return_value=True), patch.object(clock, "local_now", return_value=now), \
+         patch.object(clock.ui_state, "clock_24h", clock_24h), patch.object(clock.ui_state, "is_metric", is_metric):
+      clock.ClockWidget()._render(rl.Rectangle(0, 0, 100, 100))
+    assert rl.draw_text_ex.call_args.args[1] == text
 
   def test_date_format(self):
     assert format_date(datetime.datetime(2026, 1, 3)) == "Saturday, January 3"

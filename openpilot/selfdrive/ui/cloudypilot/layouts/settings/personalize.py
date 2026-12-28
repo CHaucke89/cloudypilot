@@ -41,8 +41,14 @@ class PersonalizeLayout(Widget):
     self._time_zone = button_item_sp(
       title=lambda: tr("Time Zone"),
       button_text=lambda: tr("CHANGE"),
-      description=lambda: tr("The time zone for the home screen clock. The clock uses 24-hour time while metric units are on."),
+      description=lambda: tr("The time zone for the home screen clock."),
       callback=self._select_time_zone,
+    )
+
+    clock_24h = toggle_item_sp(
+      title=lambda: tr("24-Hour Clock"),
+      description=lambda: tr("Show 24-hour time on the home screen and screen saver clocks. Metric units always use 24-hour time."),
+      param="Clock24Hour",
     )
 
     network = toggle_item_sp(
@@ -92,7 +98,7 @@ class PersonalizeLayout(Widget):
       quick_toggles.add(qt.show_param, lambda qt=qt: tr("Quick Toggle: {}").format(qt.label()),
                         lambda qt=qt: tr("Show a tile for {} on the home screen.").format(qt.name()))
 
-    return [self._time_zone, reorder, network, network_ip, temp, temp_degrees, *tiles.items[1:], *quick_toggles.items]
+    return [self._time_zone, clock_24h, reorder, network, network_ip, temp, temp_degrees, *tiles.items[1:], *quick_toggles.items]
 
   @staticmethod
   def _select_time_zone():

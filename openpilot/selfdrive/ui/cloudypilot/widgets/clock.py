@@ -18,7 +18,7 @@ class ClockWidget(Widget):
   def _render(self, rect: rl.Rectangle):
     if system_time_valid():
       now = local_now(ui_state.time_zone)
-      time_text, date_text = format_time(now, ui_state.is_metric), format_date(now)
+      time_text, date_text = format_time(now, ui_state.clock_24h or ui_state.is_metric), format_date(now)
     else:
       time_text, date_text = "--:--", tr("Waiting for the time")
 

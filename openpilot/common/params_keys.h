@@ -321,6 +321,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"SunnylinkLocalControllers", {PERSISTENT | DONT_LOG, JSON}},
     {"AlwaysOnBsm", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"AuthorizedHash", {PERSISTENT, STRING}},
+    {"Clock24Hour", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"CommaDongleId", {PERSISTENT, STRING}},
     {"CustomShutdownVoltage", {PERSISTENT, FLOAT, "11.8"}},
     {"CustomSR", {PERSISTENT, FLOAT, "16.0"}},

@@ -81,7 +81,8 @@ class ScreenSaverCP(ScreenSaverSP):
     if self._animation in SCENES:
       self._scene = SCENES[ScreenSaverAnimation(self._animation)]()
       if self._params.get_bool("ScreenSaverClock"):
-        self._clock = WanderingClock(self._params.get("TimeZone", return_default=True), self._params.get_bool("IsMetric"))
+        use_24h = self._params.get_bool("Clock24Hour") or self._params.get_bool("IsMetric")
+        self._clock = WanderingClock(self._params.get("TimeZone", return_default=True), use_24h)
 
   def _next_color(self) -> rl.Color:
     return random.choice([color for color in TEXT_COLORS if color is not self.color])
