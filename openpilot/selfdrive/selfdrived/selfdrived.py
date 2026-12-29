@@ -32,6 +32,7 @@ from openpilot.sunnypilot.selfdrive.car.car_specific import CarSpecificEventsSP
 from openpilot.sunnypilot.selfdrive.car.intelligent_cruise_button_management.controller import IntelligentCruiseButtonManagement
 from openpilot.sunnypilot.selfdrive.selfdrived.button_state_tracker import ButtonStateTracker
 from openpilot.sunnypilot.selfdrive.selfdrived.events import EventsSP
+from openpilot.cloudypilot.selfdrive.selfdrived.steering_stall import SteeringStallMonitor
 
 REPLAY = "REPLAY" in os.environ
 SIMULATION = "SIMULATION" in os.environ
@@ -185,6 +186,7 @@ class SelfdriveD:
 
     self.button_state_tracker = ButtonStateTracker()
     self.gap_adjust_cruise_timer = 0
+    self.steering_stall = SteeringStallMonitor(self.CP)
 
   def update_events(self, CS):
     """Compute onroadEvents from carState"""
@@ -499,7 +501,8 @@ class SelfdriveD:
     recent_steer_pressed = (self.sm.frame - self.last_steering_pressed_frame)*DT_CTRL < 2.0
     controlstate = self.sm['controlsState']
     lac = getattr(controlstate.lateralControlState, controlstate.lateralControlState.which())
-    if lac.active and not recent_steer_pressed and not self.CP.notCar:
+    steering_stalled = self.steering_stall.update(CS, lac)
+    if lac.active and (not recent_steer_pressed or steering_stalled) and not self.CP.notCar:
       clipped_speed = max(CS.vEgo, 0.3)
       actual_lateral_accel = controlstate.curvature * (clipped_speed**2)
       desired_lateral_accel = self.sm['modelV2'].action.desiredCurvature * (clipped_speed**2)
