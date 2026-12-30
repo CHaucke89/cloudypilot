@@ -5,7 +5,7 @@ from enum import Enum
 
 from openpilot.common.git import get_short_branch
 from openpilot.common.params import Params
-from openpilot.selfdrive.ui.cloudypilot.widgets.card import ActionSheet, Card, confirm, sheet_button
+from openpilot.selfdrive.ui.cloudypilot.widgets.card import ActionSheet, Card, sheet_button
 from openpilot.selfdrive.ui.layouts.settings.software import UPDATED_TIMEOUT
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.lib.application import gui_app
@@ -54,6 +54,17 @@ def signal_updater(sig: signal.Signals):
   subprocess.run(["pkill", f"-{sig.name}", "-f", "openpilot.system.updated.updated"], check=False)
 
 
+def install_sheet() -> ActionSheet:
+  def install(param: str):
+    gui_app.pop_widget()
+    ui_state.params.put_bool(param, True, block=True)
+
+  return ActionSheet(lambda: tr("Install Update"), [[
+    sheet_button(lambda: tr("Soft Reboot"), lambda: install("DoSoftReboot")),
+    sheet_button(lambda: tr("Reboot"), lambda: install("DoReboot")),
+  ]], subtitle=lambda: tr("Soft Reboot is faster and only restarts cloudypilot.\nInstalling discards local changes."))
+
+
 class SoftwareWidget(Card):
   """Shows and controls the same background updater as the Software settings tab."""
   def __init__(self):
@@ -69,7 +80,8 @@ class SoftwareWidget(Card):
 
     fetch_button = sheet_button(lambda: tr("Download Update") if self._can_download else tr("Check for Updates"), self._check_or_download)
     branch_button = sheet_button(lambda: tr("Change Branch"), self._open_software)
-    install_button = sheet_button(lambda: tr("Install Update"), self._confirm_install)
+    self._install_sheet = install_sheet()
+    install_button = sheet_button(lambda: tr("Install Update"), lambda: gui_app.push_widget(self._install_sheet))
     fetch_button.set_enabled(lambda: self._status not in (UpdateStatus.OFF, *BUSY_STATUS.values()))
     install_button.set_enabled(lambda: self._status == UpdateStatus.READY)
 
@@ -89,10 +101,6 @@ class SoftwareWidget(Card):
     self._request_time = time.monotonic()
     self._status = self._requested
     signal_updater(signal.SIGHUP if self._can_download else signal.SIGUSR1)
-
-  def _confirm_install(self):
-    confirm(tr("Reboot and install the update? This discards local changes."), tr("Install"),
-            lambda: ui_state.params.put_bool("DoReboot", True))
 
   def _refresh(self):
     now = time.monotonic()

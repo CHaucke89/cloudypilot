@@ -10,10 +10,11 @@ from openpilot.selfdrive.ui.cloudypilot.widgets.clock import ClockWidget
 from openpilot.selfdrive.ui.cloudypilot.widgets.current_model import ModelWidget
 from openpilot.selfdrive.ui.cloudypilot.widgets.power import PowerButton
 from openpilot.selfdrive.ui.cloudypilot.widgets.quick_toggles import QuickTogglesWidget
-from openpilot.selfdrive.ui.cloudypilot.widgets.software import SoftwareWidget
+from openpilot.selfdrive.ui.cloudypilot.widgets.software import SoftwareWidget, install_sheet
 from openpilot.selfdrive.ui.cloudypilot.widgets.status import current_status
 from openpilot.selfdrive.ui.cloudypilot.widgets.wordmark import draw_wordmark
 from openpilot.selfdrive.ui.ui_state import ui_state
+from openpilot.selfdrive.ui.widgets.offroad_alerts import ActionButton
 
 BRAND_SPACING = 40
 CARD_SPACING = 28
@@ -41,6 +42,10 @@ class HomeLayoutCP(HomeLayoutSP):
     self._software_widget = SoftwareWidget()
     self._quick_toggles_widget = QuickTogglesWidget()
     self._status = ("", nord.TEXT)
+
+    self._install_sheet = install_sheet()
+    self.update_alert.reboot_btn = ActionButton(lambda: tr("Install Update"), min_width=600)
+    self.update_alert.reboot_btn.set_click_callback(lambda: gui_app.push_widget(self._install_sheet))
 
   @staticmethod
   def _pill_width(text: str) -> float:
