@@ -62,7 +62,7 @@ The home screen is a dashboard:
 - **Driving Model** shows the current driving model. Tap it to open the Models panel.
 - **Software** shows the same update status and target branch as the Software panel. Tap it for its options:
   - **Check for Updates** looks for a new version and becomes **Download Update** when there is one.
-  - **Install Update** reboots into a downloaded update and discards local changes.
+  - **Install Update** installs a downloaded update with a **Soft Reboot** or a full **Reboot**, and discards local changes. If the update includes a new AGNOS version, a soft reboot turns into a full one by itself.
   - **Change Branch** opens the Software panel.
 - **Quick toggles** are tiles that fill with color while they're on. Always Offroad is always there, next to up to three others. The defaults are cloudypilot, Remote UI, and ICBM (Intelligent Cruise Button Management, when the car supports it). Change them in the [**Personalize** panel](#home-screen-quick-toggles).
 

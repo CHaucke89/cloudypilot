@@ -8,6 +8,7 @@ from openpilot.selfdrive.ui.cloudypilot.layouts.settings.display import DisplayL
 from openpilot.selfdrive.ui.cloudypilot.layouts.settings.models import ModelsLayoutCP
 from openpilot.selfdrive.ui.cloudypilot.layouts.settings.nav import TabList
 from openpilot.selfdrive.ui.cloudypilot.layouts.settings.personalize import PersonalizeLayout
+from openpilot.selfdrive.ui.cloudypilot.layouts.settings.software import SoftwareLayoutCP
 from openpilot.selfdrive.ui.cloudypilot.layouts.settings.steering import SteeringLayoutCP
 from openpilot.selfdrive.ui.cloudypilot.layouts.settings.visuals import VisualsLayoutCP
 from openpilot.system.ui.cloudypilot.lib import nord
@@ -58,6 +59,7 @@ class SettingsLayoutCP(SP.SettingsLayoutSP):
       PanelType.DEVELOPER: DeveloperLayoutCP,
       PanelType.DISPLAY: DisplayLayoutCP,
       PanelType.MODELS: ModelsLayoutCP,
+      PanelType.SOFTWARE: SoftwareLayoutCP,
       PanelType.STEERING: SteeringLayoutCP,
       PanelType.VISUALS: VisualsLayoutCP,
     }

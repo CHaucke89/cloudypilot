@@ -106,6 +106,9 @@ function launch {
           # releases before the openpilot/ move can't swap AGNOS on newer AGNOS, use ours
           [ ! -L system/hardware/tici/agnos.json ] && /data/safe_staging/old_openpilot/openpilot/common/hardware/comma/agnos.py --verify system/hardware/tici/agnos.json && sudo reboot
 
+          # msgq queues survive a soft reboot, and a version with smaller ones would write past their end
+          rm -f /dev/shm/msgq_*
+
           echo "Restarting launch script ${LAUNCHER_LOCATION}"
           unset AGNOS_VERSION
           exec "${LAUNCHER_LOCATION}"
