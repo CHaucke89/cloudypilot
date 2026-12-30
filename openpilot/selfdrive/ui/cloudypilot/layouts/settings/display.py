@@ -15,6 +15,7 @@ ANIMATION_NAMES = {
   ScreenSaverAnimation.CLOUDS: tr_noop("Drifting Clouds"),
   ScreenSaverAnimation.ROAD: tr_noop("Road Replay"),
   ScreenSaverAnimation.STEERING: tr_noop("Steering Trace"),
+  ScreenSaverAnimation.CODE_RAIN: tr_noop("Code Rain"),
 }
 
 
@@ -41,13 +42,13 @@ class DisplayLayoutCP(DisplayLayout):
       button_text=lambda: tr("CHANGE"),
       description=lambda: tr("Bounce and Drop move the cloudypilot name around the screen. The others fill it. " +
                              "Road Replay follows the bends of your last drive. Steering Trace draws its steering: yellow is what was asked for " +
-                             "and blue is what the car did."),
+                             "and blue is what the car did. Code Rain is clouds raining code."),
       callback=self._select_animation,
     )
     self._screensaver_clock = toggle_item_sp(
       param="ScreenSaverClock",
       title=lambda: tr("Screen Saver Clock"),
-      description=lambda: tr("Show the time and date over Drifting Clouds, Road Replay and Steering Trace. " +
+      description=lambda: tr("Show the time and date on every screen saver that fills the screen. " +
                              "They move to a new spot every minute."),
     )
 

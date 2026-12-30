@@ -1,8 +1,10 @@
+import functools
 import math
 import random
 import subprocess
 import sys
 import time
+from importlib.resources import as_file
 
 import numpy as np
 import raylib_nb as rl
@@ -12,12 +14,16 @@ from openpilot.common.basedir import BASEDIR
 from openpilot.common.time_helpers import system_time_valid
 from openpilot.system.ui.cloudypilot.lib import nord
 from openpilot.system.ui.cloudypilot.lib.clock import format_date, format_time, local_now
-from openpilot.system.ui.cloudypilot.lib.cloud import CLOUD_WIDTH, draw_cloud
-from openpilot.system.ui.lib.application import gui_app, FontWeight
+from openpilot.system.ui.cloudypilot.lib.cloud import CLOUD_WIDTH, cloud_depth, draw_cloud
+from openpilot.system.ui.lib.application import FONT_DIR, gui_app, FontWeight
 from openpilot.system.ui.lib.polygon import Gradient, draw_polygon
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 
 SCREEN_HEIGHT = 1080  # sizes and speeds below are for a screen this tall
+CODE_CLOUD = nord.mix(rl.BLACK, nord.NORD3, 0.35)
+SHADES = 24
+# Dark to light, then nearly white for the front of a drop
+RAIN_COLORS = [nord.alpha(nord.mix(nord.NORD10, nord.NORD8, light), round(255 * light ** 0.7)) for light in np.linspace(0, 1, SHADES)] + [nord.NORD6]
 
 
 class DriftingClouds:
@@ -43,6 +49,116 @@ class DriftingClouds:
       x = (offset * span + speed * t) % span - CLOUD_WIDTH * size / 2
       y += math.sin(0.4 * t + offset * math.tau) * self.BOB_PX
       draw_cloud(rl.Vector2(rect.x + x * scale, rect.y + y * scale), size * scale, color)
+
+
+@functools.cache
+def _code_font(size: int) -> rl.Font:
+  with as_file(FONT_DIR) as fonts:
+    return rl.load_font_ex((fonts / "NotoSansCJKjp-Regular.otf").as_posix(), size, [ord(char) for char in CodeRain.CHARS], len(CodeRain.CHARS))
+
+
+class CodeRain:
+  """Clouds made of code that rain it."""
+  # Only some katakana, because the font is cut down to what the Japanese translation uses
+  CHARS = "アイウエオカキクコシスセソタチテトナニヌネノフホマミムメモユラリルレロワン0123456789"
+  COLUMN, ROW, FONT_SIZE = 36, 44, 46
+  CHANGES_PER_S = 0.6
+  # size, height, speed in px/s
+  CLOUDS = ((2.7, 190, 15), (3.3, 230, 24), (2.4, 150, 31), (3.0, 215, 19))
+  BOB_PX = 14
+  EDGE_PX = 45  # over which the code fades out towards the edge of a cloud
+  DROPS = 2  # at most, in each column
+  SPEED = (6.0, 13.0)  # rows/s
+  LENGTH = (7, 17)
+  WAIT_S = 1.8
+  FADE_S = 1.5
+
+  def __init__(self):
+    self._start_time = time.monotonic()
+    self._rng = np.random.default_rng()
+    self._chars = np.empty((0, 0), dtype=int)
+
+  def _fill(self, rows: int, columns: int):
+    self._chars = self._rng.integers(len(self.CHARS), size=(rows, columns))
+    self._twinkle = self._rng.uniform(0, math.tau, (rows, columns))
+    drops = (self.DROPS, columns)
+    self._wait = self._rng.uniform(0, self.WAIT_S, drops)
+    self._falling = np.zeros(drops, dtype=bool)
+    self._head, self._top, self._speed, self._length = np.zeros((4, *drops))
+
+  def _clouds(self, t: float, width: float) -> list[tuple[float, float, float]]:
+    """Each cloud's position and size."""
+    clouds = []
+    for i, (size, height, speed) in enumerate(self.CLOUDS):
+      span = width + CLOUD_WIDTH * size
+      x = (i / len(self.CLOUDS) * span + speed * t) % span - CLOUD_WIDTH * size / 2
+      clouds.append((x, height + self.BOB_PX * math.sin(0.3 * t + i), size))
+    return clouds
+
+  def _solid(self, clouds: list[tuple[float, float, float]]) -> np.ndarray:
+    """How deep in a cloud each character is, 0 to 1."""
+    rows, columns = self._chars.shape
+    x, y = (np.arange(columns) + 0.5) * self.COLUMN, (np.arange(rows)[:, None] + 0.5) * self.ROW
+    solid = np.zeros((rows, columns))
+    for cloud_x, cloud_y, size in clouds:
+      solid = np.maximum(solid, cloud_depth((x - cloud_x) / size, (y - cloud_y) / size) * size / self.EDGE_PX)
+    return np.minimum(solid, 1.0)
+
+  def _rain(self, dt: float, solid: np.ndarray) -> np.ndarray:
+    """How bright the rain is at each character, 0 to 1, where only the front of a drop is 1."""
+    rows = len(self._chars)
+    self._head += self._speed * dt
+    landed = self._falling & (self._head - self._length > rows)
+    self._falling &= ~landed
+    self._wait = np.where(landed, self._rng.uniform(0, self.WAIT_S, landed.shape), self._wait - dt)
+
+    cloudy = solid > 0.5
+    base = np.where(cloudy.any(axis=0), rows - np.argmax(cloudy[::-1], axis=0), -1)
+    starting = ~self._falling & (self._wait <= 0) & (base >= 0)
+    self._falling |= starting
+    self._top = np.where(starting, base, self._top)
+    self._head = np.where(starting, base, self._head)
+    self._speed = np.where(starting, self._rng.uniform(*self.SPEED, starting.shape), self._speed)
+    self._length = np.where(starting, self._rng.uniform(*self.LENGTH, starting.shape), self._length)
+
+    row = np.arange(rows)[:, None, None]
+    behind = np.floor(self._head) - row
+    light = np.where(behind == 0, 1.0, np.maximum(0.95 * (1 - behind / np.maximum(self._length, 1)), 0.0))
+    return np.where(self._falling & (behind >= 0) & (row >= self._top), light, 0.0).max(axis=1)
+
+  def render(self, rect: rl.Rectangle):
+    t = time.monotonic() - self._start_time
+    dt = rl.get_frame_time()
+    scale = rect.height / SCREEN_HEIGHT
+    width = rect.width / scale
+    shape = math.ceil(SCREEN_HEIGHT / self.ROW), math.ceil(width / self.COLUMN)
+    if self._chars.shape != shape:
+      self._fill(*shape)
+
+    changed = self._rng.random(shape) < self.CHANGES_PER_S * dt
+    self._chars = np.where(changed, self._rng.integers(len(self.CHARS), size=shape), self._chars)
+    clouds = self._clouds(t, width)
+    solid = self._solid(clouds)
+    rain = self._rain(dt, solid)
+    glow = solid * (0.5 + 0.25 * np.sin(1.3 * t + self._twinkle))
+
+    fade = min(t / self.FADE_S, 1.0)
+    size = round(self.FONT_SIZE * scale)
+    font = _code_font(size)
+    # The UI's own draw_text_ex swaps in another font for some languages, without these characters
+    draw_text = getattr(rl, "_orig_draw_text_ex", rl.draw_text_ex)
+
+    def draw(light: np.ndarray, colors: list[rl.Color]):
+      shades = np.rint(light * (len(colors) - 1)).astype(int)
+      rows, columns = np.nonzero(shades)
+      for row, column, shade, char in zip(rows.tolist(), columns.tolist(), shades[rows, columns].tolist(), self._chars[rows, columns].tolist(), strict=True):
+        position = rl.Vector2(rect.x + column * self.COLUMN * scale, rect.y + row * self.ROW * scale)
+        draw_text(font, self.CHARS[char], position, size, 0, colors[shade])
+
+    draw(np.where(solid < 0.5, rain, 0.0), [nord.alpha(color, round(fade * color.a)) for color in RAIN_COLORS])
+    for x, y, cloud_size in clouds:
+      draw_cloud(rl.Vector2(rect.x + x * scale, rect.y + y * scale), cloud_size * scale, nord.mix(rl.BLACK, CODE_CLOUD, fade))
+    draw(glow, [nord.alpha(nord.NORD9, round(fade * 255 * light)) for light in np.linspace(0, 1, SHADES)])
 
 
 class LastDriveScene:
@@ -230,6 +346,7 @@ class WanderingClock:
   FADE_S = 1.2
   TIME_SIZE, DATE_SIZE = 280, 58
   MARGIN = 60
+  CLOUD_SIZE = 5.5
 
   def __init__(self, time_zone: str, use_24h: bool):
     self._time_zone, self._use_24h = time_zone, use_24h
@@ -237,7 +354,7 @@ class WanderingClock:
     self._spot_index = -1
     self._spot = (0.0, 0.0)
 
-  def render(self, rect: rl.Rectangle, scale: float):
+  def render(self, rect: rl.Rectangle, scale: float, in_cloud: bool = False):
     if not system_time_valid():
       return
 
@@ -253,8 +370,14 @@ class WanderingClock:
              (format_date(now), round(self.DATE_SIZE * scale), nord.NORD9)]
     sizes = [measure_text_cached(font, text, size, 0) for text, size, _ in lines]
     margin = self.MARGIN * scale
-    x = rect.x + margin + self._spot[0] * max(rect.width - 2 * margin - max(size.x for size in sizes), 0)
-    y = rect.y + margin + self._spot[1] * max(rect.height - 2 * margin - sum(size.y for size in sizes), 0)
+    block_width, block_height = max(size.x for size in sizes), sum(size.y for size in sizes)
+    x = rect.x + margin + self._spot[0] * max(rect.width - 2 * margin - block_width, 0)
+    y = rect.y + margin + self._spot[1] * max(rect.height - 2 * margin - block_height, 0)
+    if in_cloud:
+      # Lower than the cloud's middle, where it's widest
+      center = rl.Vector2(x + block_width / 2, y + block_height / 2 - 18 * self.CLOUD_SIZE * scale)
+      draw_cloud(center, self.CLOUD_SIZE * scale, nord.alpha(CODE_CLOUD, alpha))
     for (text, font_size, color), size in zip(lines, sizes, strict=True):
-      rl.draw_text_ex(font, text, rl.Vector2(x, y), font_size, 0, nord.alpha(color, alpha))
+      indent = (block_width - size.x) / 2 if in_cloud else 0
+      rl.draw_text_ex(font, text, rl.Vector2(x + indent, y), font_size, 0, nord.alpha(color, alpha))
       y += size.y

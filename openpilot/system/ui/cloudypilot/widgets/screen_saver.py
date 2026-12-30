@@ -8,7 +8,9 @@ import raylib_nb as rl
 from openpilot.cloudypilot.common.screen_saver import ALWAYS_ON
 from openpilot.common.params import Params
 from openpilot.system.ui.cloudypilot.lib import nord
-from openpilot.system.ui.cloudypilot.widgets.screen_saver_scenes import SCREEN_HEIGHT, DriftingClouds, RoadReplay, SteeringTrace, WanderingClock
+from openpilot.system.ui.cloudypilot.widgets.screen_saver_scenes import (
+  SCREEN_HEIGHT, CodeRain, DriftingClouds, RoadReplay, SteeringTrace, WanderingClock,
+)
 from openpilot.system.ui.lib.application import gui_app, FontWeight
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.sunnypilot.widgets.screen_saver import ScreenSaverSP
@@ -45,17 +47,19 @@ class ScreenSaverAnimation(IntEnum):
   CLOUDS = 3
   ROAD = 4
   STEERING = 5
+  CODE_RAIN = 6
 
 
 SCENES = {
   ScreenSaverAnimation.CLOUDS: DriftingClouds,
   ScreenSaverAnimation.ROAD: RoadReplay,
   ScreenSaverAnimation.STEERING: SteeringTrace,
+  ScreenSaverAnimation.CODE_RAIN: CodeRain,
 }
 # The clock stays above the road and the trace, where it's readable
 TOP_CLOCK_SCENES = (ScreenSaverAnimation.ROAD, ScreenSaverAnimation.STEERING)
 TOP_CLOCK_HEIGHT = 0.4
-TOP_CLOCK_SCALE = 0.7
+SMALL_CLOCK_SCALE = 0.7
 
 
 class ScreenSaverCP(ScreenSaverSP):
@@ -70,7 +74,7 @@ class ScreenSaverCP(ScreenSaverSP):
     self.rotation = 0.0
     self._rotation_speed = 45.0 if self._is_mici else 90.0
     self.always_on = False
-    self._scene: DriftingClouds | RoadReplay | SteeringTrace | None = None
+    self._scene: DriftingClouds | RoadReplay | SteeringTrace | CodeRain | None = None
     self._clock: WanderingClock | None = None
 
   def initialize(self):
@@ -189,9 +193,16 @@ class ScreenSaverCP(ScreenSaverSP):
       rl.clear_background(rl.BLACK)
       self._scene.render(rect)
       if self._clock is not None:
-        on_top = self._animation in TOP_CLOCK_SCENES
-        area = rl.Rectangle(rect.x, rect.y, rect.width, rect.height * TOP_CLOCK_HEIGHT) if on_top else rect
-        self._clock.render(area, rect.height / SCREEN_HEIGHT * (TOP_CLOCK_SCALE if on_top else 1.0))
+        in_rain = self._animation == ScreenSaverAnimation.CODE_RAIN
+        area, scale = rect, rect.height / SCREEN_HEIGHT
+        if self._animation in TOP_CLOCK_SCENES:
+          area = rl.Rectangle(rect.x, rect.y, rect.width, rect.height * TOP_CLOCK_HEIGHT)
+          scale *= SMALL_CLOCK_SCALE
+        elif in_rain:
+          # Below the other clouds, and far enough from the edges for its own cloud
+          area = rl.Rectangle(rect.x + 40 * scale, rect.y + 540 * scale, rect.width - 80 * scale, 520 * scale)
+          scale *= SMALL_CLOCK_SCALE
+        self._clock.render(area, scale, in_cloud=in_rain)
       return -1
 
     if self._animation != ScreenSaverAnimation.BOUNCE_ROTATE:

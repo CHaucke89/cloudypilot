@@ -106,3 +106,30 @@ class TestScreenSaver(OpenpilotTestCase):
   def test_trace_draws_at_either_end(self, position):
     self._draw_trace(position)
     self._draw_trace(position, road=None)
+
+  def test_code_only_rains_from_clouds(self):
+    rain = scenes.CodeRain()
+    rain._fill(20, 60)
+    solid = np.zeros((20, 60))
+    solid[2:6, 10:20] = 1.0
+    assert not rain._rain(10.0, np.zeros((20, 60))).any()
+    fallen = np.zeros((20, 60))
+    for _ in range(400):
+      light = rain._rain(0.05, solid)
+      assert light.min() >= 0 and light.max() <= 1
+      fallen = np.maximum(fallen, light)
+    assert not fallen[:6].any()
+    assert np.array_equal(np.flatnonzero(fallen[6:].any(axis=0)), np.arange(10, 20))
+    assert fallen[6:, 10:20].all()
+
+  def test_code_rain_draws_on_screen(self):
+    rect = Mock(x=0, y=0, width=2160, height=1080)
+    with patch.object(scenes, "rl") as rl, patch.object(scenes, "_code_font"), patch.object(scenes, "draw_cloud"), \
+         patch.object(scenes.time, "monotonic", side_effect=np.arange(0, 100, 0.05)):
+      rl.get_frame_time.return_value = 0.05
+      rain = scenes.CodeRain()
+      for _ in range(400):
+        rain.render(rect)
+      assert rl._orig_draw_text_ex.call_count > 1000
+      for x, y in (call.args for call in rl.Vector2.call_args_list):
+        assert -scenes.CLOUD_WIDTH * 4 < x < rect.width + scenes.CLOUD_WIDTH * 4 and 0 <= y < rect.height
