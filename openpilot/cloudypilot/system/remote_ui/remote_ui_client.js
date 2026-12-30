@@ -3,7 +3,8 @@ const ctx = canvas.getContext('2d', { alpha: false });
 const container = document.getElementById('ui-container');
 const statusIndicator = document.getElementById('status-indicator');
 const statusText = document.getElementById('status-text');
-const stats = document.getElementById('stats');
+const frameStats = document.getElementById('frame-stats');
+const networkStats = document.getElementById('network-stats');
 const debug = document.getElementById('debug');
 
 let ws = null;
@@ -67,7 +68,8 @@ function updateStats() {
     lastRenderFpsUpdate = now;
   }
   const bufferedAmount = ws && ws.readyState === WebSocket.OPEN ? ws.bufferedAmount : 0;
-  stats.textContent = `FPS: ${fps} | Render FPS: ${renderFps} | Frames: ${totalFrames} | Latency: ${latency}ms | Queue: ${queueDelay}ms | Res: ${frameWidth}x${frameHeight} | Buffered: ${bufferedAmount}`;
+  frameStats.textContent = `FPS: ${fps} | Render FPS: ${renderFps} | Frames: ${totalFrames} | Res: ${frameWidth}x${frameHeight}`;
+  networkStats.textContent = `Latency: ${latency}ms | Queue: ${queueDelay}ms | Buffered: ${bufferedAmount}`;
 }
 
 function getViewportSize() {
@@ -560,6 +562,30 @@ resToggle.addEventListener('click', () => {
   sendView();
 });
 
+const statsToggle = document.getElementById('stats-toggle');
+// Small screens start with stats off, since the bars would cover the stream
+let statsVisible = !window.matchMedia('(max-width: 900px)').matches;
+
+try {
+  const saved = localStorage.getItem('remoteUiStats');
+  statsVisible = saved ? saved === 'on' : statsVisible;
+} catch (e) {
+}
+
+function applyStatsVisible() {
+  container.classList.toggle('hide-stats', !statsVisible);
+  statsToggle.setAttribute('aria-pressed', statsVisible);
+}
+
+statsToggle.addEventListener('click', () => {
+  statsVisible = !statsVisible;
+  applyStatsVisible();
+  try {
+    localStorage.setItem('remoteUiStats', statsVisible ? 'on' : 'off');
+  } catch (e) {
+  }
+});
+
 window.addEventListener('resize', scheduleSendView);
 window.addEventListener('orientationchange', scheduleSendView);
 if (window.visualViewport) {
@@ -567,6 +593,7 @@ if (window.visualViewport) {
 }
 
 resToggle.textContent = `Res: ${resMode.label}`;
+applyStatsVisible();
 layoutCanvas();
 sendView();
 connectWebSocket();

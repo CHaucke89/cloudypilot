@@ -55,10 +55,35 @@ body {
   display: block;
 }
 
-.status {
+#top-bar,
+#bottom-bar {
   position: absolute;
-  bottom: calc(var(--safe-bottom) + 10px);
+  left: calc(var(--safe-left) + 10px);
   right: calc(var(--safe-right) + 10px);
+  z-index: 100;
+  /* The bars span the screen, so let input through to the stream behind them */
+  pointer-events: none;
+}
+
+#top-bar {
+  top: calc(var(--safe-top) + 10px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+#bottom-bar {
+  bottom: calc(var(--safe-bottom) + 10px);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  gap: 8px;
+}
+
+.status {
+  grid-column: 3;
+  justify-self: end;
   color: var(--text);
   background: var(--surface);
   padding: 8px 12px;
@@ -67,7 +92,6 @@ body {
   display: flex;
   align-items: center;
   gap: 8px;
-  z-index: 100;
 }
 
 .status-indicator {
@@ -98,17 +122,30 @@ body {
   }
 }
 
+#stats {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
 .stats {
-  position: absolute;
-  top: calc(var(--safe-top) + 10px);
-  right: calc(var(--safe-right) + 10px);
   color: var(--text);
   background: var(--surface);
   padding: 8px 12px;
   border-radius: 8px;
   font-size: 11px;
   font-family: monospace;
-  z-index: 100;
+}
+
+#network-stats {
+  margin-left: auto;
+}
+
+#ui-container.hide-stats #stats,
+#ui-container.hide-stats #debug {
+  display: none;
 }
 
 .touch-indicator {
@@ -143,20 +180,17 @@ body {
 }
 
 #debug {
-  position: absolute;
-  bottom: calc(var(--safe-bottom) + 10px);
-  left: calc(var(--safe-left) + 10px);
+  grid-column: 1;
+  justify-self: start;
   color: var(--text);
   background: var(--surface);
   padding: 5px;
   font-family: monospace;
   font-size: 10px;
   max-width: 300px;
-  z-index: 100;
 }
 
 @media (max-width: 900px) {
-  .stats,
   #debug {
     display: none;
   }
@@ -167,33 +201,22 @@ body {
   }
 }
 
-#ui-container.input-blocked::before {
+#ui-container.input-blocked #top-bar::after {
   content: "View only while engaged";
-  position: absolute;
-  top: calc(var(--safe-top) + 10px);
-  left: calc(var(--safe-left) + 10px);
   color: var(--text);
   background: var(--danger);
   padding: 8px 14px;
   border-radius: 8px;
   font-size: 14px;
-  z-index: 100;
-  pointer-events: none;
 }
 
-#drives-link {
-  bottom: calc(var(--safe-bottom) + 102px);
-  text-decoration: none;
+#controls {
+  grid-column: 2;
+  display: flex;
+  gap: 8px;
 }
 
-#res-toggle {
-  bottom: calc(var(--safe-bottom) + 56px);
-}
-
-#drives-link,
-#res-toggle {
-  position: absolute;
-  right: calc(var(--safe-right) + 10px);
+.control {
   border: none;
   border-radius: 8px;
   color: var(--text);
@@ -201,6 +224,29 @@ body {
   padding: 8px 12px;
   font-size: 13px;
   font-family: inherit;
+  text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
-  z-index: 100;
+  pointer-events: auto;
+}
+
+#stats-toggle[aria-pressed="true"] {
+  color: var(--accent);
+}
+
+@media (max-width: 600px) {
+  #bottom-bar {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  #controls,
+  .status {
+    grid-column: 1;
+    justify-self: center;
+  }
+
+  .status {
+    grid-row: 1;
+  }
 }

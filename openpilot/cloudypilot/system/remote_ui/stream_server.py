@@ -271,16 +271,24 @@ HTML_PAGE = """
 <body>
   <div id="ui-container">
     <canvas id="ui" width="2160" height="1080"></canvas>
-    <div class="status">
-      <div class="status-indicator" id="status-indicator"></div>
-      <span id="status-text">Connecting...</span>
+    <div id="top-bar">
+      <div id="stats">
+        <div class="stats" id="frame-stats"></div>
+        <div class="stats" id="network-stats"></div>
+      </div>
     </div>
-    <div class="stats" id="stats">
-      FPS: 0 | Frames: 0 | Latency: 0ms
+    <div id="bottom-bar">
+      <div id="debug"></div>
+      <div id="controls">
+        <a class="control" href="/drives/">Drives</a>
+        <button class="control" id="res-toggle" type="button" title="Stream resolution">Res: Auto</button>
+        <button class="control" id="stats-toggle" type="button" title="Show or hide stream stats">Server Stats</button>
+      </div>
+      <div class="status">
+        <div class="status-indicator" id="status-indicator"></div>
+        <span id="status-text">Connecting...</span>
+      </div>
     </div>
-    <div id="debug"></div>
-    <a id="drives-link" href="/drives/">Drives</a>
-    <button id="res-toggle" type="button" title="Stream resolution">Res: Auto</button>
   </div>
 
   <script src="/remote_ui.js"></script>
