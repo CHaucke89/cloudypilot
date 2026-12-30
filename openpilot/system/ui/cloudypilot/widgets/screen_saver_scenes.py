@@ -347,6 +347,7 @@ class WanderingClock:
   TIME_SIZE, DATE_SIZE = 280, 58
   MARGIN = 60
   CLOUD_SIZE = 5.5
+  CLOUD_OPACITY = 0.6  # lets some of the rain through
 
   def __init__(self, time_zone: str, use_24h: bool):
     self._time_zone, self._use_24h = time_zone, use_24h
@@ -376,7 +377,7 @@ class WanderingClock:
     if in_cloud:
       # Lower than the cloud's middle, where it's widest
       center = rl.Vector2(x + block_width / 2, y + block_height / 2 - 18 * self.CLOUD_SIZE * scale)
-      draw_cloud(center, self.CLOUD_SIZE * scale, nord.alpha(CODE_CLOUD, alpha))
+      draw_cloud(center, self.CLOUD_SIZE * scale, nord.alpha(CODE_CLOUD, round(alpha * self.CLOUD_OPACITY)))
     for (text, font_size, color), size in zip(lines, sizes, strict=True):
       indent = (block_width - size.x) / 2 if in_cloud else 0
       rl.draw_text_ex(font, text, rl.Vector2(x + indent, y), font_size, 0, nord.alpha(color, alpha))
