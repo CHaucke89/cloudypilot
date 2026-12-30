@@ -6,6 +6,8 @@
   --text: #eceff4;
   --good: #a3be8c;
   --danger: #bf616a;
+  /* Nord's red is too light behind small text */
+  --danger-deep: #ae4751;
   --accent: #88c0d0;
 
   --safe-top: env(safe-area-inset-top, 0px);
@@ -204,7 +206,7 @@ body {
 #ui-container.input-blocked #top-bar::after {
   content: "View only while engaged";
   color: var(--text);
-  background: var(--danger);
+  background: var(--danger-deep);
   padding: 8px 14px;
   border-radius: 8px;
   font-size: 14px;
@@ -231,7 +233,8 @@ body {
 }
 
 #stats-toggle[aria-pressed="true"] {
-  color: var(--accent);
+  color: var(--background);
+  background: var(--accent);
 }
 
 @media (max-width: 600px) {
