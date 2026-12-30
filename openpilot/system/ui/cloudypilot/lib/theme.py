@@ -37,7 +37,7 @@ CONSTANTS: Constants = (
   (confirm_dialog, {"BACKGROUND_COLOR": nord.SURFACE, "TEXT_COLOR": nord.TEXT}),
   (option_dialog, {"BACKGROUND_COLOR": nord.SURFACE}),
   (label, {"FADE_COLOR": nord.BACKGROUND}),
-  (progress_bar, {"FILL_COLOR": nord.ACCENT}),
+  (progress_bar, {"FILL_COLOR": nord.DEEP_ORANGE}),
   (download_status, {"RAIL_COLOR": nord.CONTROL, "FILL_COLOR": nord.VIOLET, "TEXT_COLOR": nord.TEXT}),
 )
 

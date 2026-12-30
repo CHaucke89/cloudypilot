@@ -32,11 +32,11 @@
     --muted: #aeb4bf;
     --grid: #4c566a;
     --axis: #7b8494;
-    --requested: #b397db;
+    --requested: #b3a7ee;
     --sent: #d08770;
     --actual: #ebcb8b;
-    --single: #b397db;
-    --engaged: #b397db;
+    --single: #b3a7ee;
+    --engaged: #b3a7ee;
     --steering-only: #8a74b5;
     --cruise-only: #aeb4bf;
     --critical: #d57b84;
@@ -172,6 +172,10 @@ button:disabled {
 
 .row[aria-current="true"] {
   background: color-mix(in srgb, var(--requested) 12%, transparent);
+}
+
+.row[aria-current="true"] .muted {
+  color: var(--text);
 }
 
 .time {
