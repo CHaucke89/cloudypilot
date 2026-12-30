@@ -57,6 +57,8 @@ class TreeItemWidget(Button):
       color = BUTTON_PRESSED_BACKGROUND_COLORS[self._button_style]
     elif self.selected and self.ref != "search_bar":
       color = style.BUTTON_PRIMARY_COLOR
+      # Button sets the label back to its own color every frame
+      self._label.set_text_color(style.BUTTON_PRIMARY_TEXT_COLOR)
     else:
       color = style.BUTTON_DISABLED_BG_COLOR
     roundness = self.border_radius / (min(self._rect.width, self._rect.height) / 2)

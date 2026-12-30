@@ -26,14 +26,15 @@ SLIDE_RC = 0.06
 
 
 class Heading(Widget):
-  def __init__(self, text: str, width: float):
+  def __init__(self, text: str, color: rl.Color, width: float):
     super().__init__()
     self._text = text
+    self._color = color
     self.set_rect(rl.Rectangle(0, 0, width, HEADING_HEIGHT))
 
   def _render(self, rect: rl.Rectangle):
     text_rect = rl.Rectangle(rect.x + TAB_MARGIN + BADGE_MARGIN, rect.y + 20, rect.width, rect.height - 20)
-    gui_label(text_rect, tr(self._text), HEADING_FONT_SIZE, nord.TEXT_MUTED, FontWeight.SEMI_BOLD)
+    gui_label(text_rect, tr(self._text), HEADING_FONT_SIZE, self._color, FontWeight.SEMI_BOLD)
 
 
 class Tab(Widget):
@@ -86,8 +87,8 @@ class TabList(Widget):
     self._tab_y: dict[int, float] = {}
     self._content_height = 0.0
 
-  def add_section(self, title: str):
-    self._add(Heading(title, self._width))
+  def add_section(self, title: str, color: rl.Color):
+    self._add(Heading(title, color, self._width))
 
   def add_tab(self, key: int, name: str, icon: str, color: rl.Color, on_click: Callable[[], None]):
     self._tab_y[key] = self._content_height

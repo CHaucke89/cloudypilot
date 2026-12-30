@@ -24,9 +24,9 @@ PanelType = IntEnum(
 SP.OP.PanelType = PanelType  # type: ignore[assignment] # ty: ignore[invalid-assignment]
 
 SECTIONS = (
-  (tr_noop("System"), nord.NORD8, (PanelType.DEVICE, PanelType.NETWORK, PanelType.BLUETOOTH, PanelType.SUNNYLINK, PanelType.SOFTWARE)),
-  (tr_noop("Driving"), nord.NORD14, (PanelType.TOGGLES, PanelType.MODELS, PanelType.STEERING, PanelType.CRUISE, PanelType.VEHICLE)),
-  (tr_noop("Appearance"), nord.NORD15, (PanelType.VISUALS, PanelType.DISPLAY, PanelType.PERSONALIZE)),
+  (tr_noop("System"), nord.ORANGE, (PanelType.DEVICE, PanelType.NETWORK, PanelType.BLUETOOTH, PanelType.SUNNYLINK, PanelType.SOFTWARE)),
+  (tr_noop("Driving"), nord.PINK, (PanelType.TOGGLES, PanelType.MODELS, PanelType.STEERING, PanelType.CRUISE, PanelType.VEHICLE)),
+  (tr_noop("Appearance"), nord.VIOLET, (PanelType.VISUALS, PanelType.DISPLAY, PanelType.PERSONALIZE)),
   (tr_noop("More"), nord.NORD13, (PanelType.OSM, PanelType.TRIPS, PanelType.DEVELOPER)),
 )
 
@@ -72,7 +72,7 @@ class SettingsLayoutCP(SP.SettingsLayoutSP):
 
     self._tabs = TabList(SP.OP.SIDEBAR_WIDTH, lambda: self._current_panel)
     for title, color, panel_types in SECTIONS:
-      self._tabs.add_section(title)
+      self._tabs.add_section(title, color)
       for panel_type in panel_types:
         self._add_tab(panel_type, color)
 

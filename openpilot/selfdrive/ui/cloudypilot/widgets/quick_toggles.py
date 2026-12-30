@@ -81,7 +81,7 @@ class ToggleTile(Widget):
     on = available and ui_state.params.get_bool(self._toggle.param)
 
     if on:
-      background, label_color, state_color = nord.ACCENT_PRESSED if self.is_pressed else nord.ACCENT, nord.TEXT, nord.TEXT
+      background, label_color, state_color = nord.ACCENT_PRESSED if self.is_pressed else nord.ACCENT, nord.TEXT_INK, nord.TEXT_INK
     elif available:
       background, label_color, state_color = CARD_PRESSED if self.is_pressed else CARD_COLOR, nord.TEXT, nord.TEXT_MUTED
     else:
@@ -92,7 +92,7 @@ class ToggleTile(Widget):
     w = rect.width - 2 * TILE_PADDING
     dot = rl.Vector2(x + DOT_RADIUS, rect.y + TILE_PADDING + DOT_RADIUS)
     if on:
-      rl.draw_circle_v(dot, DOT_RADIUS, nord.TEXT)
+      rl.draw_circle_v(dot, DOT_RADIUS, nord.TEXT_INK)
     else:
       rl.draw_ring(dot, DOT_RADIUS - 4, DOT_RADIUS, 0, 360, 32, nord.TEXT_DISABLED)
 

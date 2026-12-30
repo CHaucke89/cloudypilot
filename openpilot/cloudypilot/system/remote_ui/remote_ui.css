@@ -8,7 +8,7 @@
   --danger: #bf616a;
   /* Nord's red is too light behind small text */
   --danger-deep: #ae4751;
-  --accent: #88c0d0;
+  --accent: #e09572;
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
@@ -156,7 +156,7 @@ body {
   height: 40px;
   border: 2px solid var(--accent);
   border-radius: 50%;
-  background: rgba(136, 192, 208, 0.2);
+  background: rgba(224, 149, 114, 0.2);
   pointer-events: none;
   transform: translate(-50%, -50%);
   animation: fadeOut 0.5s ease-out forwards;

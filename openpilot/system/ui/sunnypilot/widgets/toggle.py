@@ -39,7 +39,7 @@ class ToggleSP(Toggle):
     self._rect.y -= style.ITEM_PADDING / 2
     if self._enabled:
       bg_color = self._blend_color(style.TOGGLE_OFF_COLOR, style.TOGGLE_ON_COLOR, self._progress)
-      knob_color = style.TOGGLE_KNOB_COLOR
+      knob_color = self._blend_color(style.TOGGLE_KNOB_COLOR, style.TOGGLE_KNOB_ON_COLOR, self._progress)
     else:
       bg_color = self._blend_color(style.TOGGLE_DISABLED_OFF_COLOR, style.TOGGLE_DISABLED_ON_COLOR, self._progress)
       knob_color = style.TOGGLE_DISABLED_KNOB_COLOR
