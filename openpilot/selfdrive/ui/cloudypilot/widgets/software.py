@@ -8,6 +8,7 @@ from openpilot.common.params import Params
 from openpilot.selfdrive.ui.cloudypilot.widgets.card import ActionSheet, Card, sheet_button
 from openpilot.selfdrive.ui.layouts.settings.software import UPDATED_TIMEOUT
 from openpilot.selfdrive.ui.ui_state import ui_state
+from openpilot.system.ui.cloudypilot.lib import nord
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.lib.multilang import tr, tr_noop
 
@@ -68,7 +69,7 @@ def install_sheet() -> ActionSheet:
 class SoftwareWidget(Card):
   """Shows and controls the same background updater as the Software settings tab."""
   def __init__(self):
-    super().__init__(lambda: tr("Software"))
+    super().__init__(lambda: tr("Software"), nord.VIOLET)
     self._open_software_callback = None
     self._status = UpdateStatus.UNKNOWN
     self._can_download = False

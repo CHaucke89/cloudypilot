@@ -53,9 +53,10 @@ def confirm(prompt: str, confirm_text: str, on_confirm: Callable[[], None], dang
 
 class Card(Widget):
   """A tappable card: small title, large headline and a footer."""
-  def __init__(self, title: Callable[[], str]):
+  def __init__(self, title: Callable[[], str], color: rl.Color):
     super().__init__()
     self._title = title
+    self._color = color
     self._chevron = gui_app.texture("icons/chevron_right.png", CHEVRON_SIZE, CHEVRON_SIZE)
 
   def _headline(self) -> str:
@@ -73,8 +74,8 @@ class Card(Widget):
     title_y = rect.y + CARD_PADDING - 6
     footer_y = rect.y + rect.height - CARD_PADDING + 6 - caption_h
 
-    gui_label(rl.Rectangle(x, title_y, w - CHEVRON_SIZE, caption_h), self._title(), CAPTION_FONT_SIZE, nord.TEXT_MUTED)
-    rl.draw_texture_ex(self._chevron, rl.Vector2(x + w - CHEVRON_SIZE + 10, title_y), 0.0, 1.0, nord.TEXT_MUTED)
+    gui_label(rl.Rectangle(x, title_y, w - CHEVRON_SIZE, caption_h), self._title(), CAPTION_FONT_SIZE, self._color, FontWeight.MEDIUM)
+    rl.draw_texture_ex(self._chevron, rl.Vector2(x + w - CHEVRON_SIZE + 10, title_y), 0.0, 1.0, self._color)
     gui_label(rl.Rectangle(x, footer_y, w, caption_h), self._footer(), CAPTION_FONT_SIZE, nord.TEXT_MUTED)
 
     line_h = HEADLINE_FONT_SIZE * FONT_SCALE

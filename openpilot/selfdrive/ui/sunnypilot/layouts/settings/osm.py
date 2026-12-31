@@ -23,6 +23,7 @@ from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog
 from openpilot.system.ui.widgets.list_view import text_item
 from openpilot.system.ui.widgets.scroller_tici import Scroller
 
+from openpilot.system.ui.sunnypilot.lib.styles import style
 from openpilot.system.ui.sunnypilot.lib.utils import NoElideButtonAction
 from openpilot.system.ui.sunnypilot.widgets.list_view import ListItemSP
 from openpilot.system.ui.sunnypilot.widgets.tree_dialog import TreeFolder, TreeNode, TreeOptionDialog
@@ -181,7 +182,8 @@ class OSMLayout(Widget):
         text = "0% - Downloading Maps"
         btn_text = tr("Downloading Maps...")
 
-      self._progress.action_item.update(self._current_percent, text, show_progress=total > 0 and downloading and not failed)
+      self._progress.action_item.update(self._current_percent, text, show_progress=total > 0 and downloading and not failed,
+                                        text_color=style.ITEM_TEXT_COLOR)
       self._update_btn.action_item.set_enabled(not downloading)  # TODO-SP: introduce CANCEL database download with mapd
       self._update_btn.action_item.set_value(btn_text)
       self._country_btn.action_item.set_enabled(not downloading)

@@ -5,15 +5,17 @@
   --surface: #ffffff;
   --control: #e5e9f0;
   --text: #2e3440;
+  --accent: #e09572;
+  --accent-text: #2e3440;
   --muted: #4c566a;
   --grid: #e5e9f0;
   --axis: #b8c0cf;
-  --requested: #257de0;
+  --requested: #7a55c7;
   --sent: #f47230;
   --actual: #00b894;
-  --single: #257de0;
-  --engaged: #257de0;
-  --steering-only: #84b9f3;
+  --single: #7a55c7;
+  --engaged: #7a55c7;
+  --steering-only: #b9a4e6;
   --cruise-only: #8a8a8a;
   --critical: #dc3c3d;
   --warning: #fbb315;
@@ -30,12 +32,12 @@
     --muted: #aeb4bf;
     --grid: #4c566a;
     --axis: #7b8494;
-    --requested: #88c0d0;
+    --requested: #b3a7ee;
     --sent: #d08770;
     --actual: #ebcb8b;
-    --single: #88c0d0;
-    --engaged: #88c0d0;
-    --steering-only: #5e81ac;
+    --single: #b3a7ee;
+    --engaged: #b3a7ee;
+    --steering-only: #8a74b5;
     --cruise-only: #aeb4bf;
     --critical: #d57b84;
     --warning: #ebcb8b;
@@ -97,8 +99,8 @@ button {
 }
 
 button[aria-pressed="true"] {
-  background: var(--text);
-  color: var(--page);
+  background: var(--accent);
+  color: var(--accent-text);
 }
 
 button:disabled {
@@ -170,6 +172,10 @@ button:disabled {
 
 .row[aria-current="true"] {
   background: color-mix(in srgb, var(--requested) 12%, transparent);
+}
+
+.row[aria-current="true"] .muted {
+  color: var(--text);
 }
 
 .time {

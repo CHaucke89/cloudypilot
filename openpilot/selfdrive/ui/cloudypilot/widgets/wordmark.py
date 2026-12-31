@@ -8,7 +8,7 @@ from openpilot.system.ui.lib.application import gui_app, FontWeight, FONT_DIR, F
 
 FONT_SIZE = 60 * FONT_SCALE
 LETTER_SPACING = -1
-ACCENT = nord.NORD8
+ACCENT = nord.ACCENT
 LIGHT_GLYPHS = "pılot"
 
 # Fractions of FONT_SIZE, from Inter's metrics

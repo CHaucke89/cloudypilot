@@ -16,7 +16,7 @@ from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.sunnypilot.widgets.screen_saver import ScreenSaverSP
 from openpilot.system.ui.widgets import Widget
 
-TEXT_COLORS = (nord.NORD7, nord.NORD8, nord.NORD9)
+TEXT_COLORS = (nord.ORANGE, nord.VIOLET, nord.PINK)
 
 _text_texture_cache: dict[tuple[int, str, int], rl.RenderTexture] = {}
 

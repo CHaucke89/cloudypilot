@@ -222,14 +222,14 @@ class ControllersLayout(Widget):
   def _draw_trigger(self, rect: rl.Rectangle, label: str, value: float):
     draw_rounded(rect, TRIGGER_HEIGHT / 2, nord.CONTROL)
     if value > 0.01:
-      draw_rounded(rl.Rectangle(rect.x, rect.y, max(TRIGGER_HEIGHT, rect.width * value), rect.height), TRIGGER_HEIGHT / 2, nord.NORD8)
+      draw_rounded(rl.Rectangle(rect.x, rect.y, max(TRIGGER_HEIGHT, rect.width * value), rect.height), TRIGGER_HEIGHT / 2, nord.ORANGE)
     gui_label(rl.Rectangle(rect.x, rect.y + rect.height + 8, rect.width, 44), f"{label}  {value:.2f}", 38, nord.TEXT_MUTED,
               alignment=TextAlignment.CENTER, alignment_vertical=TextAlignmentVertical.TOP)
 
   def _draw_stick(self, center: rl.Vector2, label: str, x: float, y: float):
     rl.draw_circle_v(center, STICK_RADIUS, nord.CONTROL)
     travel = STICK_RADIUS - KNOB_RADIUS
-    rl.draw_circle_v(rl.Vector2(center.x + x * travel, center.y + y * travel), KNOB_RADIUS, nord.NORD8)
+    rl.draw_circle_v(rl.Vector2(center.x + x * travel, center.y + y * travel), KNOB_RADIUS, nord.VIOLET)
     text_y = center.y + STICK_RADIUS + 12
     gui_label(rl.Rectangle(center.x - 228, text_y, 456, 44), f"{label}  {x:+.2f}  {y:+.2f}", 34, nord.TEXT_MUTED,
               alignment=TextAlignment.CENTER, alignment_vertical=TextAlignmentVertical.TOP)

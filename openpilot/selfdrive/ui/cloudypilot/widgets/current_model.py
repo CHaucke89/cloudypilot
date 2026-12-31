@@ -2,12 +2,13 @@ import re
 
 from openpilot.selfdrive.ui.cloudypilot.widgets.card import Card
 from openpilot.selfdrive.ui.ui_state import ui_state
+from openpilot.system.ui.cloudypilot.lib import nord
 from openpilot.system.ui.lib.multilang import tr
 
 
 class ModelWidget(Card):
   def __init__(self):
-    super().__init__(lambda: tr("Driving Model"))
+    super().__init__(lambda: tr("Driving Model"), nord.PINK)
 
   def set_open_models_callback(self, callback):
     self.set_click_callback(callback)

@@ -74,7 +74,7 @@ class Colors:
   GOOD = nord.NORD4
   WARNING = nord.NORD13
   DANGER = nord.NORD11
-  PROGRESS = nord.NORD8
+  PROGRESS = nord.VIOLET
   DISABLED = nord.NORD3
 
   TILE_LIFTED = nord.CONTROL
@@ -82,7 +82,8 @@ class Colors:
   TEXT = nord.TEXT
   ICON = nord.NORD4
   ICON_PRESSED = nord.TEXT_MUTED
-  CLOUD = nord.NORD4
+  CLOUD = nord.ORANGE
+  SETTINGS = nord.PINK
 
 
 NETWORK_TYPES = {
@@ -437,7 +438,7 @@ class SidebarCP(Widget, SidebarSP):
     settings_down = mouse_down and rl.check_collision_point_rec(mouse_pos, SETTINGS_BTN)
     icon_pos = rl.Vector2(SETTINGS_BTN.x + (SETTINGS_BTN.width - self._settings_img.width) / 2,
                           SETTINGS_BTN.y + (SETTINGS_BTN.height - self._settings_img.height) / 2)
-    rl.draw_texture_ex(self._settings_img, icon_pos, 0.0, 1.0, Colors.ICON_PRESSED if settings_down else Colors.ICON)
+    rl.draw_texture_ex(self._settings_img, icon_pos, 0.0, 1.0, Colors.ICON_PRESSED if settings_down else Colors.SETTINGS)
 
     # Cloud logo, which becomes the bookmark button while driving
     center = rl.Vector2(HOME_BTN.x + HOME_BTN.width / 2, HOME_BTN.y + HOME_BTN.height / 2)

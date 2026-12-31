@@ -41,7 +41,7 @@ CONSTANTS = (
     "GOOD": nord.NORD4,
     "WARNING": nord.NORD13,
     "DANGER": nord.NORD11,
-    "PROGRESS": nord.NORD8,
+    "PROGRESS": nord.VIOLET,
     "DISABLED": nord.NORD3,
   }),
   (hud_renderer.Colors, {

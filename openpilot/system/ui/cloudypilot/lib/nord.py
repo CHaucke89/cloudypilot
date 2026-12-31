@@ -27,6 +27,12 @@ NORD15 = rl.Color(0xB4, 0x8E, 0xAD, 0xFF)  # purple
 # NORD11 is too close to NORD12 where only the color tells two states apart
 DEEP_RED = rl.Color(0xAE, 0x47, 0x51, 0xFF)
 
+# NORD12 and NORD15 are too dim to read on NORD1, and Nord has no pink
+ORANGE = rl.Color(0xE0, 0x95, 0x72, 0xFF)
+VIOLET = rl.Color(0xB3, 0xA7, 0xEE, 0xFF)
+PINK = rl.Color(0xE0, 0xA0, 0xBC, 0xFF)
+DEEP_ORANGE = rl.Color(0x9F, 0x5A, 0x3A, 0xFF)
+
 
 def mix(a: rl.Color, b: rl.Color, t: float) -> rl.Color:
   """Opaque blend from a (t=0) to b (t=1)."""
@@ -50,6 +56,7 @@ TEXT_INK = NORD0
 TEXT_MUTED = mix(NORD0, NORD4, 0.75)
 TEXT_DISABLED = mix(NORD0, NORD4, 0.45)
 
-ACCENT = NORD10
-ACCENT_PRESSED = mix(NORD10, NORD0, 0.2)
-ACCENT_DISABLED = mix(NORD10, NORD1, 0.6)
+# Light enough that text on it has to be TEXT_INK
+ACCENT = ORANGE
+ACCENT_PRESSED = mix(ORANGE, NORD0, 0.2)
+ACCENT_DISABLED = mix(ORANGE, NORD1, 0.6)
