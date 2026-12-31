@@ -54,6 +54,25 @@
   --steering-only: #b9a4e6;
 }
 
+:root[data-theme="twilight"] {
+  --accent: #b3a7ee;
+  --accent-text: #2e3440;
+  --requested: #7a55c7;
+  --single: #7a55c7;
+  --engaged: #7a55c7;
+  --steering-only: #b9a4e6;
+}
+
+/* Green is too close to the actual line, so the charts stay blue */
+:root[data-theme="fjord"] {
+  --accent: #8ccbae;
+  --accent-text: #2e3440;
+  --requested: #257de0;
+  --single: #257de0;
+  --engaged: #257de0;
+  --steering-only: #84b9f3;
+}
+
 @media (prefers-color-scheme: dark) {
   :root[data-theme="frost"] {
     --requested: #88c0d0;
@@ -67,6 +86,20 @@
     --single: #b3a7ee;
     --engaged: #b3a7ee;
     --steering-only: #8a74b5;
+  }
+
+  :root[data-theme="twilight"] {
+    --requested: #b3a7ee;
+    --single: #b3a7ee;
+    --engaged: #b3a7ee;
+    --steering-only: #8a74b5;
+  }
+
+  :root[data-theme="fjord"] {
+    --requested: #88c0d0;
+    --single: #88c0d0;
+    --engaged: #88c0d0;
+    --steering-only: #5e81ac;
   }
 }
 
