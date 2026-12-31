@@ -5,7 +5,7 @@ from openpilot.system.ui.lib.application import gui_app, FontWeight, TextAlignme
 from openpilot.system.ui.lib.text_measure import measure_text_cached
 from openpilot.system.ui.lib.multilang import tr, trn
 from openpilot.system.ui.widgets.label import gui_label
-from openpilot.selfdrive.ui.cloudypilot.widgets.card import CARD_COLOR, draw_rounded
+from openpilot.selfdrive.ui.cloudypilot.widgets.card import CARD_COLOR, draw_raised, draw_shadow
 from openpilot.selfdrive.ui.cloudypilot.widgets.clock import ClockWidget
 from openpilot.selfdrive.ui.cloudypilot.widgets.current_model import ModelWidget
 from openpilot.selfdrive.ui.cloudypilot.widgets.power import PowerButton
@@ -30,6 +30,7 @@ PILL_DOT_RADIUS = 9
 PILL_DOT_SPACING = 22
 CARDS_Y = 372
 CARD_HEIGHT = 372
+SETUP_CARD_RADIUS = 10
 
 
 class HomeLayoutCP(HomeLayoutSP):
@@ -102,7 +103,7 @@ class HomeLayoutCP(HomeLayoutSP):
 
   @staticmethod
   def _render_pill(rect: rl.Rectangle, text: str, dot_color: rl.Color):
-    draw_rounded(rect, PILL_HEIGHT / 2, CARD_COLOR)
+    draw_raised(rect, PILL_HEIGHT / 2, CARD_COLOR)
     rl.draw_circle_v(rl.Vector2(rect.x + PILL_PADDING + PILL_DOT_RADIUS, rect.y + rect.height / 2), PILL_DOT_RADIUS, dot_color)
     text_rect = rl.Rectangle(rect.x, rect.y, rect.width - PILL_PADDING, rect.height)
     gui_label(text_rect, text, HEAD_BUTTON_FONT_SIZE, nord.TEXT, FontWeight.MEDIUM, TextAlignment.RIGHT)
@@ -118,7 +119,9 @@ class HomeLayoutCP(HomeLayoutSP):
       half_h = (height - CARD_SPACING) / 2
       self._model_widget.render(rl.Rectangle(x, y, half_w, half_h))
       self._software_widget.render(rl.Rectangle(x, y + half_h + CARD_SPACING, half_w, half_h))
-      self._setup_widget.render(rl.Rectangle(right_x, y, half_w, height))
+      setup_rect = rl.Rectangle(right_x, y, half_w, height)
+      draw_shadow(setup_rect, SETUP_CARD_RADIUS)
+      self._setup_widget.render(setup_rect)
       return
 
     self._model_widget.render(rl.Rectangle(x, y, half_w, CARD_HEIGHT))

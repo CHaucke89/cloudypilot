@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from statistics import NormalDist
 
 import raylib_nb as rl
 from openpilot.selfdrive.ui.ui_state import ui_state
@@ -13,12 +14,18 @@ from openpilot.system.ui.widgets.confirm_dialog import ConfirmDialog
 from openpilot.system.ui.widgets.label import gui_label
 
 CARD_RADIUS = 44
+CORNER_SEGMENTS = 20
 CARD_COLOR = nord.SURFACE
 CARD_PRESSED = nord.CONTROL_DISABLED
 CARD_PADDING = 52
 CAPTION_FONT_SIZE = 38
 HEADLINE_FONT_SIZE = 68
 CHEVRON_SIZE = 44
+
+# shadow-card in the design system: 0 1px 2px rgba(0, 0, 0, 0.2)
+SHADOW_OFFSET = 1
+SHADOW_BLUR = 2
+SHADOW_ALPHA = 0.2
 
 SHEET_MARGIN = 200
 SHEET_PADDING = 60
@@ -29,9 +36,35 @@ SHEET_TITLE_FONT_SIZE = 70
 SHEET_SUBTITLE_FONT_SIZE = 45
 
 
-def draw_rounded(rect: rl.Rectangle, radius: float, color: rl.Color):
+def _roundness(rect: rl.Rectangle, radius: float) -> float:
   # raylib takes roundness as a fraction of the shorter side, so equal values give unequal corners
-  rl.draw_rectangle_rounded(rect, min(1.0, 2 * radius / min(rect.width, rect.height)), 20, color)
+  return min(1.0, 2 * radius / min(rect.width, rect.height))
+
+
+def draw_rounded(rect: rl.Rectangle, radius: float, color: rl.Color):
+  rl.draw_rectangle_rounded(rect, _roundness(rect, radius), CORNER_SEGMENTS, color)
+
+
+def _shadow_rings(offset: int, blur: int, alpha: float) -> list[tuple[int, rl.Color]]:
+  """The 1px rings that make up a shadow: how far out each one starts, and its color."""
+  # CSS blur is a Gaussian with a standard deviation of half the blur radius
+  gaussian = NormalDist(sigma=blur / 2)
+  # Only the rings that can show past the shape: it covers everything further in
+  return [(start, rl.Color(0, 0, 0, round(255 * alpha * gaussian.cdf(-start - 0.5)))) for start in range(-offset, blur)]
+
+
+SHADOW_RINGS = _shadow_rings(SHADOW_OFFSET, SHADOW_BLUR, SHADOW_ALPHA)
+
+
+def draw_shadow(rect: rl.Rectangle, radius: float):
+  for start, color in SHADOW_RINGS:
+    inner = rl.Rectangle(rect.x - start, rect.y - start + SHADOW_OFFSET, rect.width + 2 * start, rect.height + 2 * start)
+    rl.draw_rectangle_rounded_lines_ex(inner, _roundness(inner, radius + start), CORNER_SEGMENTS, 1, color)
+
+
+def draw_raised(rect: rl.Rectangle, radius: float, color: rl.Color):
+  draw_shadow(rect, radius)
+  draw_rounded(rect, radius, color)
 
 
 def fit_label(rect: rl.Rectangle, text: str, font_size: int, color: rl.Color, font_weight: FontWeight = FontWeight.NORMAL,
@@ -66,7 +99,7 @@ class Card(Widget):
     raise NotImplementedError
 
   def _render(self, rect: rl.Rectangle):
-    draw_rounded(rect, CARD_RADIUS, CARD_PRESSED if self.is_pressed else CARD_COLOR)
+    draw_raised(rect, CARD_RADIUS, CARD_PRESSED if self.is_pressed else CARD_COLOR)
 
     x = rect.x + CARD_PADDING
     w = rect.width - 2 * CARD_PADDING

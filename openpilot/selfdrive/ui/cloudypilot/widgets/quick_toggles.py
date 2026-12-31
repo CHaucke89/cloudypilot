@@ -1,7 +1,7 @@
 import raylib_nb as rl
 from collections.abc import Callable
 from typing import NamedTuple
-from openpilot.selfdrive.ui.cloudypilot.widgets.card import CARD_COLOR, CARD_PRESSED, CARD_RADIUS, draw_rounded, fit_label
+from openpilot.selfdrive.ui.cloudypilot.widgets.card import CARD_COLOR, CARD_PRESSED, CARD_RADIUS, draw_raised, fit_label
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.cloudypilot.lib import nord
 from openpilot.system.ui.lib.application import FontWeight, FONT_SCALE
@@ -86,7 +86,7 @@ class ToggleTile(Widget):
       background, label_color, state_color = CARD_PRESSED if self.is_pressed else CARD_COLOR, nord.TEXT, nord.TEXT_MUTED
     else:
       background, label_color, state_color = CARD_COLOR, nord.TEXT_DISABLED, nord.TEXT_DISABLED
-    draw_rounded(rect, CARD_RADIUS, background)
+    draw_raised(rect, CARD_RADIUS, background)
 
     x = rect.x + TILE_PADDING
     w = rect.width - 2 * TILE_PADDING
