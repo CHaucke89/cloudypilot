@@ -84,7 +84,7 @@ class SettingsLayoutCP(SP.SettingsLayoutSP):
     listed = {panel_type for *_, panel_types in SECTIONS for panel_type in panel_types}
     for panel_type in self._panels:
       if panel_type not in listed:
-        self._add_tab(panel_type, SECTIONS[-1][1])
+        self._add_tab(panel_type, SECTIONS[-1][2])
 
   def _add_tab(self, panel_type, color: rl.Color):
     info = self._panels[panel_type]
