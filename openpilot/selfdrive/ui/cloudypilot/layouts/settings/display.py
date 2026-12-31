@@ -41,8 +41,8 @@ class DisplayLayoutCP(DisplayLayout):
       title=lambda: tr("Screen Saver Animation"),
       button_text=lambda: tr("CHANGE"),
       description=lambda: tr("Bounce and Drop move the cloudypilot name around the screen. The others fill it. " +
-                             "Road Replay follows the bends of your last drive. Steering Trace draws its steering: yellow is what was asked for " +
-                             "and blue is what the car did. Code Rain is clouds raining code."),
+                             "Road Replay follows the bends of your last drive. Steering Trace draws its steering: the thin line is what was " +
+                             "asked for and the thick one is what the car did. Code Rain is clouds raining code."),
       callback=self._select_animation,
     )
     self._screensaver_clock = toggle_item_sp(

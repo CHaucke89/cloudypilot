@@ -1,4 +1,5 @@
 from collections.abc import Callable
+from openpilot.cloudypilot.common.themes import THEMES
 from openpilot.selfdrive.ui.cloudypilot.layouts.sidebar import MAX_TILES
 from openpilot.selfdrive.ui.cloudypilot.widgets.quick_toggles import MAX_QUICK_TOGGLES, QUICK_TOGGLES
 from openpilot.selfdrive.ui.ui_state import ui_state
@@ -38,6 +39,14 @@ class PersonalizeLayout(Widget):
     self._scroller = Scroller(items, line_separator=True, spacing=0)
 
   def _initialize_items(self):
+    self._color_theme = button_item_sp(
+      title=lambda: tr("Color Theme"),
+      button_text=lambda: tr("CHANGE"),
+      description=lambda: tr("The colors of the UI, the startup screen, and the Remote UI and Drives web pages. Driving alerts and the onroad border " +
+                             "look the same in every theme."),
+      callback=self._select_color_theme,
+    )
+
     self._time_zone = button_item_sp(
       title=lambda: tr("Time Zone"),
       button_text=lambda: tr("CHANGE"),
@@ -98,7 +107,17 @@ class PersonalizeLayout(Widget):
       quick_toggles.add(qt.show_param, lambda qt=qt: tr("Quick Toggle: {}").format(qt.label()),
                         lambda qt=qt: tr("Show a tile for {} on the home screen.").format(qt.name()))
 
-    return [self._time_zone, clock_24h, reorder, network, network_ip, temp, temp_degrees, *tiles.items[1:], *quick_toggles.items]
+    return [self._color_theme, self._time_zone, clock_24h, reorder, network, network_ip, temp, temp_degrees, *tiles.items[1:], *quick_toggles.items]
+
+  @staticmethod
+  def _select_color_theme():
+    def on_result(result: DialogResult):
+      if result == DialogResult.CONFIRM:
+        ui_state.color_theme = next(name for name, theme in THEMES.items() if theme.label == dialog.selection)
+        ui_state.params.put("ColorTheme", ui_state.color_theme)
+
+    dialog = MultiOptionDialog(tr("Color Theme"), [theme.label for theme in THEMES.values()], THEMES[ui_state.color_theme].label, callback=on_result)
+    gui_app.push_widget(dialog)
 
   @staticmethod
   def _select_time_zone():
@@ -111,6 +130,7 @@ class PersonalizeLayout(Widget):
     gui_app.push_widget(dialog)
 
   def _update_state(self):
+    self._color_theme.action_item.set_value(THEMES[ui_state.color_theme].label)
     self._time_zone.action_item.set_value(TIME_ZONES.get(ui_state.time_zone, ui_state.time_zone))
 
   def _render(self, rect):
