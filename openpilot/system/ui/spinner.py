@@ -3,6 +3,7 @@ import raylib_nb as rl
 import select
 import sys
 
+from openpilot.cloudypilot.common.themes import read_theme
 from openpilot.system.ui.cloudypilot.lib import nord
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.system.ui.lib.text_measure import measure_text_cached
@@ -27,7 +28,7 @@ MARGIN_H = 100
 FONT_SIZE = 96
 LINE_HEIGHT = 104
 TRACK_COLOR = nord.CONTROL
-FILL_COLOR = nord.ACCENT
+FILL_COLOR = nord.theme.spinner_fill
 TEXT_COLOR = nord.TEXT
 
 
@@ -40,7 +41,9 @@ class Spinner(Widget):
     super().__init__()
     self._comma_texture = gui_app.texture("../../sunnypilot/selfdrive/assets/images/spinner_sunnypilot.png", TEXTURE_SIZE, TEXTURE_SIZE)
     if gui_app.cloudypilot_ui():
-      self._comma_texture = gui_app.texture("../../cloudypilot/selfdrive/assets/images/spinner_cloudypilot.png", TEXTURE_SIZE, TEXTURE_SIZE)
+      theme = read_theme()
+      nord.set_theme(theme)
+      self._comma_texture = gui_app.texture(f"../../cloudypilot/selfdrive/assets/images/spinner_cloudypilot_{theme}.png", TEXTURE_SIZE, TEXTURE_SIZE)
     self._spinner_texture = gui_app.texture("images/spinner_track.png", TEXTURE_SIZE, TEXTURE_SIZE, alpha_premultiply=True)
     self._rotation = 0.0
     self._progress: int | None = None
