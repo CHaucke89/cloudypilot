@@ -23,6 +23,14 @@
   --accent: #e09572;
 }
 
+:root[data-theme="twilight"] {
+  --accent: #b3a7ee;
+}
+
+:root[data-theme="fjord"] {
+  --accent: #8ccbae;
+}
+
 html,
 body {
   width: 100%;

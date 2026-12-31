@@ -49,7 +49,7 @@ Do **not** install the `ch-dev` branch; it will only run on one specific device.
 - Reset configurable options to their defaults by tapping the current value.
 - Rework the home screen into a dashboard with a clock, device status, the driving model, software updates, power controls, and quick toggles. See [Home screen](#home-screen).
 - Customize and reorder the sidebar, and choose the home screen quick toggles, from the new **Personalize** settings panel. See [Personalize the sidebar and quick toggles](#personalize-the-sidebar-and-quick-toggles).
-- Choose a color theme in the **Personalize** panel: Frost (blue) or Aurora (orange, violet, and pink), which is the default.
+- Choose a color theme in the **Personalize** panel: Frost (blue), Aurora (orange, violet, and pink), Twilight (violet, blue, and pink), or Fjord (green, gold, and blue). Aurora is the default.
 - View and interact with the device from a browser. See [Remote UI](#remote-ui-in-a-browser).
 - Review stored drives and compare steering tuning. See [Drive Log Viewer](#drive-log-viewer).
 

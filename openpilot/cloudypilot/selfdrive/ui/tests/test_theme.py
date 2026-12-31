@@ -53,10 +53,12 @@ class TestTheme(OpenpilotTestCase):
         color = held[name]
         assert color.r << 16 | color.g << 8 | color.b == getattr(theme.colors, name), f"{theme_name} {name}"
 
-  def test_aurora_text_contrast(self):
-    colors = themes.THEMES["aurora"].colors
-    pairs = [(colors.on_accent, colors.accent), (themes.NORD6, colors.danger), (themes.NORD6, colors.map_download), (colors.date, themes.NORD0)]
-    pairs += [(color, themes.NORD1) for color in (colors.model_card, colors.software_card)]
-    pairs += [(color, themes.NORD0) for color in (colors.system_heading, colors.driving_heading, colors.appearance_heading, colors.more_heading)]
-    for text, background in pairs:
-      assert contrast(text, background) >= 4.5, f"{text:06x} on {background:06x}"
+  def test_text_contrast(self):
+    # Frost keeps its original colors, and its accent is only behind large text
+    for name in themes.THEMES.keys() - {"frost"}:
+      colors = themes.THEMES[name].colors
+      pairs = [(colors.on_accent, colors.accent), (themes.NORD6, colors.danger), (themes.NORD6, colors.map_download), (colors.date, themes.NORD0)]
+      pairs += [(color, themes.NORD1) for color in (colors.model_card, colors.software_card)]
+      pairs += [(color, themes.NORD0) for color in (colors.system_heading, colors.driving_heading, colors.appearance_heading, colors.more_heading)]
+      for text, background in pairs:
+        assert contrast(text, background) >= 4.5, f"{name}: {text:06x} on {background:06x}"
