@@ -8,7 +8,7 @@ from openpilot.system.ui.lib.multilang import tr
 
 class ModelWidget(Card):
   def __init__(self):
-    super().__init__(lambda: tr("Driving Model"), nord.PINK)
+    super().__init__(lambda: tr("Driving Model"), nord.theme.model_card)
 
   def set_open_models_callback(self, callback):
     self.set_click_callback(callback)

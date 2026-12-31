@@ -23,4 +23,4 @@ class ClockWidget(Widget):
       time_text, date_text = "--:--", tr("Waiting for the time")
 
     rl.draw_text_ex(gui_app.font(FontWeight.MEDIUM), time_text, rl.Vector2(rect.x - 6, rect.y), TIME_FONT_SIZE, TIME_LETTER_SPACING, nord.TEXT)
-    gui_label(rl.Rectangle(rect.x + 4, rect.y + DATE_OFFSET_Y, rect.width, DATE_FONT_SIZE * FONT_SCALE), date_text, DATE_FONT_SIZE, nord.ORANGE)
+    gui_label(rl.Rectangle(rect.x + 4, rect.y + DATE_OFFSET_Y, rect.width, DATE_FONT_SIZE * FONT_SCALE), date_text, DATE_FONT_SIZE, nord.theme.date)

@@ -322,6 +322,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"AlwaysOnBsm", {PERSISTENT | BACKUP, BOOL, "0"}},
     {"AuthorizedHash", {PERSISTENT, STRING}},
     {"Clock24Hour", {PERSISTENT | BACKUP, BOOL, "0"}},
+    {"ColorTheme", {PERSISTENT | BACKUP, STRING, "aurora"}},
     {"CommaDongleId", {PERSISTENT, STRING}},
     {"CustomShutdownVoltage", {PERSISTENT, FLOAT, "11.8"}},
     {"CustomSR", {PERSISTENT, FLOAT, "16.0"}},

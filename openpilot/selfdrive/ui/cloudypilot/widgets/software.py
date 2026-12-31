@@ -69,7 +69,7 @@ def install_sheet() -> ActionSheet:
 class SoftwareWidget(Card):
   """Shows and controls the same background updater as the Software settings tab."""
   def __init__(self):
-    super().__init__(lambda: tr("Software"), nord.VIOLET)
+    super().__init__(lambda: tr("Software"), nord.theme.software_card)
     self._open_software_callback = None
     self._status = UpdateStatus.UNKNOWN
     self._can_download = False

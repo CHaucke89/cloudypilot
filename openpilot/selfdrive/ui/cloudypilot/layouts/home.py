@@ -75,11 +75,11 @@ class HomeLayoutCP(HomeLayoutSP):
 
     if self.update_available:
       selected = self.current_state == HomeLayoutState.UPDATE
-      self._render_tab(self.update_notif_rect, tr("UPDATE"), nord.ACCENT if selected else nord.ACCENT_PRESSED, nord.TEXT_INK)
+      self._render_tab(self.update_notif_rect, tr("UPDATE"), nord.theme.accent if selected else nord.ACCENT_PRESSED, nord.theme.on_accent)
     if self.alert_count > 0:
       selected = self.current_state == HomeLayoutState.ALERTS
       text = trn("{} ALERT", "{} ALERTS", self.alert_count).format(self.alert_count)
-      self._render_tab(self.alert_notif_rect, text, nord.DEEP_RED if selected else nord.mix(nord.DEEP_RED, nord.NORD0, 0.2), nord.TEXT)
+      self._render_tab(self.alert_notif_rect, text, nord.theme.danger if selected else nord.DANGER_PRESSED, nord.TEXT)
     draw_wordmark(self.header_rect)
 
   def _render_dashboard_header(self):
@@ -93,7 +93,7 @@ class HomeLayoutCP(HomeLayoutSP):
 
     self._render_pill(self.alert_notif_rect, *self._status)
     if self.update_available:
-      self._render_pill(self.update_notif_rect, tr("Update ready"), nord.VIOLET)
+      self._render_pill(self.update_notif_rect, tr("Update ready"), nord.theme.progress)
 
   @staticmethod
   def _render_tab(rect: rl.Rectangle, text: str, color: rl.Color, text_color: rl.Color):

@@ -31,6 +31,6 @@ class PowerButton(Widget):
     rl.draw_circle_v(center, rect.width / 2, CARD_PRESSED if self.is_pressed else CARD_COLOR)
 
     # raylib measures angles clockwise from the right, so -90 is the top
-    rl.draw_ring(center, ICON_RADIUS - ICON_THICKNESS, ICON_RADIUS, -90 + ICON_GAP_DEGREES, 270 - ICON_GAP_DEGREES, 40, nord.PINK)
+    rl.draw_ring(center, ICON_RADIUS - ICON_THICKNESS, ICON_RADIUS, -90 + ICON_GAP_DEGREES, 270 - ICON_GAP_DEGREES, 40, nord.theme.power_icon)
     stem = rl.Rectangle(center.x - ICON_THICKNESS / 2, center.y - ICON_RADIUS - 2, ICON_THICKNESS, ICON_RADIUS)
-    rl.draw_rectangle_rounded(stem, 1.0, 8, nord.PINK)
+    rl.draw_rectangle_rounded(stem, 1.0, 8, nord.theme.power_icon)

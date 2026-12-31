@@ -24,10 +24,14 @@ PanelType = IntEnum(
 SP.OP.PanelType = PanelType  # type: ignore[assignment] # ty: ignore[invalid-assignment]
 
 SECTIONS = (
-  (tr_noop("System"), nord.ORANGE, (PanelType.DEVICE, PanelType.NETWORK, PanelType.BLUETOOTH, PanelType.SUNNYLINK, PanelType.SOFTWARE)),
-  (tr_noop("Driving"), nord.PINK, (PanelType.TOGGLES, PanelType.MODELS, PanelType.STEERING, PanelType.CRUISE, PanelType.VEHICLE)),
-  (tr_noop("Appearance"), nord.VIOLET, (PanelType.VISUALS, PanelType.DISPLAY, PanelType.PERSONALIZE)),
-  (tr_noop("More"), nord.NORD13, (PanelType.OSM, PanelType.TRIPS, PanelType.DEVELOPER)),
+  (tr_noop("System"), nord.theme.system_heading, nord.theme.system_section,
+   (PanelType.DEVICE, PanelType.NETWORK, PanelType.BLUETOOTH, PanelType.SUNNYLINK, PanelType.SOFTWARE)),
+  (tr_noop("Driving"), nord.theme.driving_heading, nord.theme.driving_section,
+   (PanelType.TOGGLES, PanelType.MODELS, PanelType.STEERING, PanelType.CRUISE, PanelType.VEHICLE)),
+  (tr_noop("Appearance"), nord.theme.appearance_heading, nord.theme.appearance_section,
+   (PanelType.VISUALS, PanelType.DISPLAY, PanelType.PERSONALIZE)),
+  (tr_noop("More"), nord.theme.more_heading, nord.theme.more_section,
+   (PanelType.OSM, PanelType.TRIPS, PanelType.DEVELOPER)),
 )
 
 CLOSE_BTN_POS = (46, 34)
@@ -71,13 +75,13 @@ class SettingsLayoutCP(SP.SettingsLayoutSP):
     self._panels[PanelType.PERSONALIZE] = SP.PanelInfo(tr_noop("Personalize"), PersonalizeLayout(), icon="icons/menu.png")
 
     self._tabs = TabList(SP.OP.SIDEBAR_WIDTH, lambda: self._current_panel)
-    for title, color, panel_types in SECTIONS:
-      self._tabs.add_section(title, color)
+    for title, heading_color, color, panel_types in SECTIONS:
+      self._tabs.add_section(title, heading_color)
       for panel_type in panel_types:
         self._add_tab(panel_type, color)
 
     # A panel that upstream adds later still gets a tab, at the end
-    listed = {panel_type for _, _, panel_types in SECTIONS for panel_type in panel_types}
+    listed = {panel_type for *_, panel_types in SECTIONS for panel_type in panel_types}
     for panel_type in self._panels:
       if panel_type not in listed:
         self._add_tab(panel_type, SECTIONS[-1][1])

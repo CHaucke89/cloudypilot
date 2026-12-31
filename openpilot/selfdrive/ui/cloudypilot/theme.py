@@ -5,9 +5,10 @@ from openpilot.selfdrive.ui.layouts.settings import settings
 from openpilot.selfdrive.ui.onroad import alert_renderer, augmented_road_view, hud_renderer
 from openpilot.selfdrive.ui.sunnypilot.layouts import sidebar as sidebar_sp
 from openpilot.selfdrive.ui.sunnypilot.layouts.settings import models as models_sp, sunnylink, trips
-from openpilot.selfdrive.ui.ui_state import UIStatus
+from openpilot.selfdrive.ui.ui_state import UIStatus, ui_state
 from openpilot.selfdrive.ui.widgets import offroad_alerts, prime, setup
 from openpilot.system.ui.cloudypilot.lib import nord, theme as base_theme
+from openpilot.system.ui.lib.application import gui_app
 
 AlertStatus = log.SelfdriveState.AlertStatus
 
@@ -41,7 +42,7 @@ CONSTANTS = (
     "GOOD": nord.NORD4,
     "WARNING": nord.NORD13,
     "DANGER": nord.NORD11,
-    "PROGRESS": nord.VIOLET,
+    "PROGRESS": nord.theme.progress,
     "DISABLED": nord.NORD3,
   }),
   (hud_renderer.Colors, {
@@ -67,6 +68,12 @@ def missing_constants() -> list[str]:
   return base_theme.missing_constants() + base_theme.missing_constants(CONSTANTS)
 
 
+def _follow_setting() -> None:
+  nord.set_theme(ui_state.color_theme)
+
+
 def apply_theme() -> None:
   base_theme.apply_theme()
   base_theme.apply_colors(CONSTANTS, TABLES)
+  # Between frames, since params are read on another thread
+  gui_app.add_nav_stack_tick(_follow_setting)

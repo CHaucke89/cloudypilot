@@ -22,8 +22,6 @@ from openpilot.system.ui.lib.text_measure import measure_text_cached
 SCREEN_HEIGHT = 1080  # sizes and speeds below are for a screen this tall
 CODE_CLOUD = nord.mix(rl.BLACK, nord.NORD3, 0.35)
 SHADES = 24
-# Dark to light, then nearly white for the front of a drop
-RAIN_COLORS = [nord.alpha(nord.mix(nord.VIOLET, nord.PINK, light), round(255 * light ** 0.7)) for light in np.linspace(0, 1, SHADES)] + [nord.NORD6]
 
 
 class DriftingClouds:
@@ -155,10 +153,13 @@ class CodeRain:
         position = rl.Vector2(rect.x + column * self.COLUMN * scale, rect.y + row * self.ROW * scale)
         draw_text(font, self.CHARS[char], position, size, 0, colors[shade])
 
-    draw(np.where(solid < 0.5, rain, 0.0), [nord.alpha(color, round(fade * color.a)) for color in RAIN_COLORS])
+    # Dark to light, then nearly white for the front of a drop
+    rain_colors = [nord.alpha(nord.mix(nord.theme.rain_dark, nord.theme.rain_light, light), round(fade * round(255 * light ** 0.7)))
+                   for light in np.linspace(0, 1, SHADES)]
+    draw(np.where(solid < 0.5, rain, 0.0), [*rain_colors, nord.alpha(nord.NORD6, round(fade * 255))])
     for x, y, cloud_size in clouds:
       draw_cloud(rl.Vector2(rect.x + x * scale, rect.y + y * scale), cloud_size * scale, nord.mix(rl.BLACK, CODE_CLOUD, fade))
-    draw(glow, [nord.alpha(nord.VIOLET, round(fade * 255 * light)) for light in np.linspace(0, 1, SHADES)])
+    draw(glow, [nord.alpha(nord.theme.rain_glow, round(fade * 255 * light)) for light in np.linspace(0, 1, SHADES)])
 
 
 class LastDriveScene:
@@ -250,7 +251,7 @@ class RoadReplay(LastDriveScene):
       colors = [nord.alpha(near, round(near.a * fade)), nord.alpha(middle, round(middle.a * fade)), nord.alpha(middle, 0)]
       return Gradient(start=(0.0, 1.0), end=(0.0, 0.0), colors=colors, stops=[0.0, top * 0.7, top])
 
-    band(ahead, self.PATH, gradient(nord.alpha(nord.ORANGE, 200), nord.alpha(nord.PINK, 100)))
+    band(ahead, self.PATH, gradient(nord.alpha(nord.theme.road_near, 200), nord.alpha(nord.theme.road_far, 100)))
     line = gradient(nord.NORD4, nord.alpha(nord.NORD4, 90))
     for sides in self.SOLID_LINES:
       band(ahead, sides, line)
@@ -313,7 +314,8 @@ class SteeringTrace(LastDriveScene):
     at = np.append(np.arange(first, self._position / self.STEP_S - 0.1) * self.STEP_S, self._position)
     x = rect.x + head - (self._position - at) * self.PX_PER_S * scale
 
-    for values, color, width in ((self._requested, nord.VIOLET, self.REQUESTED_PX), (self._actual, nord.ORANGE, self.ACTUAL_PX)):
+    for values, color, width in ((self._requested, nord.theme.steering_requested, self.REQUESTED_PX),
+                                 (self._actual, nord.theme.steering_actual, self.ACTUAL_PX)):
       level = self.LIMIT * np.tanh(np.interp(at, self._time, values) / self._scale / self.LIMIT)
       points = np.column_stack((x, center - level * self.AMPLITUDE * scale))
       bright = nord.alpha(color, round(255 * fade))
@@ -368,7 +370,7 @@ class WanderingClock:
     now = local_now(self._time_zone)
     font = gui_app.font(FontWeight.MEDIUM)
     lines = [(format_time(now, self._use_24h), round(self.TIME_SIZE * scale), nord.NORD4),
-             (format_date(now), round(self.DATE_SIZE * scale), nord.ORANGE)]
+             (format_date(now), round(self.DATE_SIZE * scale), nord.theme.saver_date)]
     sizes = [measure_text_cached(font, text, size, 0) for text, size, _ in lines]
     margin = self.MARGIN * scale
     block_width, block_height = max(size.x for size in sizes), sum(size.y for size in sizes)

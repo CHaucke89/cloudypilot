@@ -19,10 +19,10 @@ CONSTANTS: Constants = (
     "ITEM_DESC_TEXT_COLOR": nord.TEXT_MUTED,
   }),
   (toggle, {
-    "ON_COLOR": nord.ACCENT,
+    "ON_COLOR": nord.theme.accent,
     "OFF_COLOR": nord.NORD3,
     "KNOB_COLOR": nord.NORD6,
-    "KNOB_ON_COLOR": nord.TEXT_INK,
+    "KNOB_ON_COLOR": nord.theme.on_accent,
     "DISABLED_ON_COLOR": nord.ACCENT_DISABLED,
     "DISABLED_OFF_COLOR": nord.CONTROL_DISABLED,
     "DISABLED_KNOB_COLOR": nord.CONTROL_PRESSED,
@@ -37,14 +37,14 @@ CONSTANTS: Constants = (
   (confirm_dialog, {"BACKGROUND_COLOR": nord.SURFACE, "TEXT_COLOR": nord.TEXT}),
   (option_dialog, {"BACKGROUND_COLOR": nord.SURFACE}),
   (label, {"FADE_COLOR": nord.BACKGROUND}),
-  (progress_bar, {"FILL_COLOR": nord.DEEP_ORANGE}),
-  (download_status, {"RAIL_COLOR": nord.CONTROL, "FILL_COLOR": nord.VIOLET, "TEXT_COLOR": nord.TEXT}),
+  (progress_bar, {"FILL_COLOR": nord.theme.map_download}),
+  (download_status, {"RAIL_COLOR": nord.CONTROL, "FILL_COLOR": nord.theme.progress, "TEXT_COLOR": nord.TEXT}),
 )
 
 TABLES: Tables = (
   (button.BUTTON_TEXT_COLOR, {
     ButtonStyle.NORMAL: nord.TEXT,
-    ButtonStyle.PRIMARY: nord.TEXT_INK,
+    ButtonStyle.PRIMARY: nord.theme.on_accent,
     ButtonStyle.DANGER: nord.TEXT,
     ButtonStyle.TRANSPARENT_WHITE_TEXT: nord.TEXT,
     ButtonStyle.TRANSPARENT_WHITE_BORDER: nord.TEXT,
@@ -57,8 +57,8 @@ TABLES: Tables = (
   }),
   (button.BUTTON_BACKGROUND_COLORS, {
     ButtonStyle.NORMAL: nord.CONTROL,
-    ButtonStyle.PRIMARY: nord.ACCENT,
-    ButtonStyle.DANGER: nord.DEEP_RED,
+    ButtonStyle.PRIMARY: nord.theme.accent,
+    ButtonStyle.DANGER: nord.theme.danger,
     ButtonStyle.TRANSPARENT: rl.BLANK,
     ButtonStyle.ACTION: nord.NORD4,
     ButtonStyle.LIST_ACTION: nord.CONTROL,
@@ -70,7 +70,7 @@ TABLES: Tables = (
   (button.BUTTON_PRESSED_BACKGROUND_COLORS, {
     ButtonStyle.NORMAL: nord.CONTROL_PRESSED,
     ButtonStyle.PRIMARY: nord.ACCENT_PRESSED,
-    ButtonStyle.DANGER: nord.mix(nord.DEEP_RED, nord.NORD0, 0.2),
+    ButtonStyle.DANGER: nord.DANGER_PRESSED,
     ButtonStyle.TRANSPARENT: rl.BLANK,
     ButtonStyle.ACTION: nord.TEXT_MUTED,
     ButtonStyle.LIST_ACTION: nord.CONTROL_PRESSED,
