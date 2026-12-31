@@ -8,12 +8,19 @@
   --danger: #bf616a;
   /* Nord's red is too light behind small text */
   --danger-deep: #ae4751;
-  --accent: #e09572;
 
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
+}
+
+:root[data-theme="frost"] {
+  --accent: #88c0d0;
+}
+
+:root[data-theme="aurora"] {
+  --accent: #e09572;
 }
 
 html,
@@ -156,7 +163,7 @@ body {
   height: 40px;
   border: 2px solid var(--accent);
   border-radius: 50%;
-  background: rgba(224, 149, 114, 0.2);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
   pointer-events: none;
   transform: translate(-50%, -50%);
   animation: fadeOut 0.5s ease-out forwards;

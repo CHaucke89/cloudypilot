@@ -16,6 +16,7 @@ ensure_deps()
 from flask import Flask, render_template_string, request, jsonify, Response, send_from_directory
 from flask_sock import Sock
 from werkzeug.serving import make_server
+from openpilot.cloudypilot.common.themes import read_theme
 from openpilot.cloudypilot.system.drive_logs.web import drive_logs
 from openpilot.cloudypilot.system.remote_ui.client_state import ClientStateWriter
 from openpilot.cloudypilot.system.remote_ui.protocol import FORMAT_JPEG, HEADER_FMT, METADATA_SIZE, SHM_NAME, SHM_SIZE, TOUCH_SOCKET_PATH
@@ -256,7 +257,7 @@ shm_reader = SharedMemoryReader()
 
 HTML_PAGE = """
 <!DOCTYPE html>
-<html>
+<html data-theme="{{ theme }}">
 <head>
   <title>cloudypilot Remote UI</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no, maximum-scale=1">
@@ -299,7 +300,7 @@ HTML_PAGE = """
 
 @app.route('/')
 def index():
-  return render_template_string(HTML_PAGE)
+  return render_template_string(HTML_PAGE, theme=read_theme())
 
 
 @app.route('/remote_ui.js')
