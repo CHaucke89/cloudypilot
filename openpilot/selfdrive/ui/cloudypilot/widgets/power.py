@@ -1,5 +1,5 @@
 import raylib_nb as rl
-from openpilot.selfdrive.ui.cloudypilot.widgets.card import ActionSheet, CARD_COLOR, CARD_PRESSED, confirm, sheet_button
+from openpilot.selfdrive.ui.cloudypilot.widgets.card import ActionSheet, CARD_COLOR, CARD_PRESSED, confirm, draw_raised, sheet_button
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.cloudypilot.lib import nord
 from openpilot.system.ui.lib.application import gui_app
@@ -28,7 +28,7 @@ class PowerButton(Widget):
 
   def _render(self, rect: rl.Rectangle):
     center = rl.Vector2(rect.x + rect.width / 2, rect.y + rect.height / 2)
-    rl.draw_circle_v(center, rect.width / 2, CARD_PRESSED if self.is_pressed else CARD_COLOR)
+    draw_raised(rect, rect.width / 2, CARD_PRESSED if self.is_pressed else CARD_COLOR)
 
     # raylib measures angles clockwise from the right, so -90 is the top
     rl.draw_ring(center, ICON_RADIUS - ICON_THICKNESS, ICON_RADIUS, -90 + ICON_GAP_DEGREES, 270 - ICON_GAP_DEGREES, 40, nord.theme.power_icon)

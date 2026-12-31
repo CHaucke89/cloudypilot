@@ -4,6 +4,7 @@ from unittest.mock import patch
 from openpilot.common.parameterized import parameterized
 from openpilot.common.test import OpenpilotTestCase
 from openpilot.selfdrive.ui.cloudypilot.widgets import clock
+from openpilot.selfdrive.ui.cloudypilot.widgets.card import _shadow_rings
 from openpilot.selfdrive.ui.cloudypilot.widgets.status import device_status
 from openpilot.system.ui.cloudypilot.lib.clock import TIME_ZONES, format_date, format_time, local_now
 
@@ -45,3 +46,8 @@ class TestDashboard(OpenpilotTestCase):
     for zone in TIME_ZONES:
       assert str(local_now(zone).tzinfo) == zone
     assert local_now("not/a zone").tzinfo is datetime.UTC
+
+  def test_shadow_fades_out_from_the_edge(self):
+    rings = _shadow_rings(offset=1, blur=2, alpha=0.2)
+    assert [start for start, _ in rings] == [-1, 0, 1]
+    assert [color.a for _, color in rings] == [35, 16, 3]
