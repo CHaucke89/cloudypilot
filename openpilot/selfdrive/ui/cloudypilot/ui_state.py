@@ -1,3 +1,4 @@
+from openpilot.cloudypilot.common.themes import DEFAULT_THEME, theme_name
 from openpilot.common.params import Params
 from openpilot.cloudypilot.system.remote_ui.client_state import ClientStateReader
 
@@ -33,6 +34,7 @@ class UIStateCP:
     self.shutdown_voltage: float = 11.8
     self.time_zone: str = "America/New_York"
     self.clock_24h: bool = False
+    self.color_theme: str = DEFAULT_THEME
     self._remote_ui_client_state = ClientStateReader()
 
   @property
@@ -66,3 +68,4 @@ class UIStateCP:
     self.shutdown_voltage = self.params.get("CustomShutdownVoltage", return_default=True)
     self.time_zone = self.params.get("TimeZone", return_default=True)
     self.clock_24h = self.params.get_bool("Clock24Hour")
+    self.color_theme = theme_name(self.params.get("ColorTheme"))

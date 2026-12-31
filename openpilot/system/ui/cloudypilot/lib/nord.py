@@ -1,37 +1,38 @@
-"""Nord palette (nordtheme.com), plus the few in-between shades the UI needs."""
+"""The palette and theme roles as raylib colors. A theme switch rewrites the role colors in place, so copied references follow it."""
+from dataclasses import fields
+
 import raylib_nb as rl
+from openpilot.cloudypilot.common import themes
+
+
+def _color(value: int) -> rl.Color:
+  return rl.Color(value >> 16, value >> 8 & 0xFF, value & 0xFF, 0xFF)
+
 
 # Polar Night: surfaces, darkest at the back
-NORD0 = rl.Color(0x2E, 0x34, 0x40, 0xFF)
-NORD1 = rl.Color(0x3B, 0x42, 0x52, 0xFF)
-NORD2 = rl.Color(0x43, 0x4C, 0x5E, 0xFF)
-NORD3 = rl.Color(0x4C, 0x56, 0x6A, 0xFF)
+NORD0 = _color(themes.NORD0)
+NORD1 = _color(themes.NORD1)
+NORD2 = _color(themes.NORD2)
+NORD3 = _color(themes.NORD3)
 
 # Snow Storm: text and icons
-NORD4 = rl.Color(0xD8, 0xDE, 0xE9, 0xFF)
-NORD5 = rl.Color(0xE5, 0xE9, 0xF0, 0xFF)
-NORD6 = rl.Color(0xEC, 0xEF, 0xF4, 0xFF)
+NORD4 = _color(themes.NORD4)
+NORD5 = _color(themes.NORD5)
+NORD6 = _color(themes.NORD6)
 
 # Frost: accents
-NORD7 = rl.Color(0x8F, 0xBC, 0xBB, 0xFF)
-NORD8 = rl.Color(0x88, 0xC0, 0xD0, 0xFF)
-NORD9 = rl.Color(0x81, 0xA1, 0xC1, 0xFF)
-NORD10 = rl.Color(0x5E, 0x81, 0xAC, 0xFF)
+NORD7 = _color(themes.NORD7)
+NORD8 = _color(themes.NORD8)
+NORD9 = _color(themes.NORD9)
+NORD10 = _color(themes.NORD10)
 
 # Aurora: status
-NORD11 = rl.Color(0xBF, 0x61, 0x6A, 0xFF)  # red
-NORD12 = rl.Color(0xD0, 0x87, 0x70, 0xFF)  # orange
-NORD13 = rl.Color(0xEB, 0xCB, 0x8B, 0xFF)  # yellow
-NORD14 = rl.Color(0xA3, 0xBE, 0x8C, 0xFF)  # green
-NORD15 = rl.Color(0xB4, 0x8E, 0xAD, 0xFF)  # purple
-# NORD11 is too close to NORD12 where only the color tells two states apart
-DEEP_RED = rl.Color(0xAE, 0x47, 0x51, 0xFF)
-
-# NORD12 and NORD15 are too dim to read on NORD1, and Nord has no pink
-ORANGE = rl.Color(0xE0, 0x95, 0x72, 0xFF)
-VIOLET = rl.Color(0xB3, 0xA7, 0xEE, 0xFF)
-PINK = rl.Color(0xE0, 0xA0, 0xBC, 0xFF)
-DEEP_ORANGE = rl.Color(0x9F, 0x5A, 0x3A, 0xFF)
+NORD11 = _color(themes.NORD11)  # red
+NORD12 = _color(themes.NORD12)  # orange
+NORD13 = _color(themes.NORD13)  # yellow
+NORD14 = _color(themes.NORD14)  # green
+NORD15 = _color(themes.NORD15)  # purple
+DEEP_RED = _color(themes.DEEP_RED)
 
 
 def mix(a: rl.Color, b: rl.Color, t: float) -> rl.Color:
@@ -52,11 +53,38 @@ DIVIDER = NORD3
 
 TEXT = NORD6
 TEXT_INK = NORD0
-# Nord has no shade between NORD3 and NORD4, and NORD3 is unreadable as text on these surfaces
-TEXT_MUTED = mix(NORD0, NORD4, 0.75)
+TEXT_MUTED = _color(themes.MUTED)
 TEXT_DISABLED = mix(NORD0, NORD4, 0.45)
 
-# Light enough that text on it has to be TEXT_INK
-ACCENT = ORANGE
-ACCENT_PRESSED = mix(ORANGE, NORD0, 0.2)
-ACCENT_DISABLED = mix(ORANGE, NORD1, 0.6)
+# Every role is its own object, also where a theme gives two of them the same color
+theme = themes.Roles(**{field.name: rl.Color(0, 0, 0, 0xFF) for field in fields(themes.Roles)})
+ACCENT_PRESSED = rl.Color(0, 0, 0, 0xFF)
+ACCENT_DISABLED = rl.Color(0, 0, 0, 0xFF)
+DANGER_PRESSED = rl.Color(0, 0, 0, 0xFF)
+
+_current: themes.Theme | None = None
+
+
+def current_theme() -> themes.Theme:
+  assert _current is not None
+  return _current
+
+
+def _write(color: rl.Color, new: rl.Color) -> None:
+  color.r, color.g, color.b = new.r, new.g, new.b
+
+
+def set_theme(name: str | None) -> None:
+  global _current
+  new = themes.THEMES[themes.theme_name(name)]
+  if new is _current:
+    return
+  _current = new
+  for field in fields(themes.Roles):
+    _write(getattr(theme, field.name), _color(getattr(new.colors, field.name)))
+  _write(ACCENT_PRESSED, mix(theme.accent, NORD0, 0.2))
+  _write(ACCENT_DISABLED, mix(theme.accent, NORD1, 0.6))
+  _write(DANGER_PRESSED, mix(theme.danger, NORD0, 0.2))
+
+
+set_theme(themes.DEFAULT_THEME)

@@ -74,7 +74,7 @@ class Colors:
   GOOD = nord.NORD4
   WARNING = nord.NORD13
   DANGER = nord.NORD11
-  PROGRESS = nord.VIOLET
+  PROGRESS = nord.theme.progress
   DISABLED = nord.NORD3
 
   TILE_LIFTED = nord.CONTROL
@@ -82,8 +82,8 @@ class Colors:
   TEXT = nord.TEXT
   ICON = nord.NORD4
   ICON_PRESSED = nord.TEXT_MUTED
-  CLOUD = nord.ORANGE
-  SETTINGS = nord.PINK
+  CLOUD = nord.theme.sidebar_cloud
+  SETTINGS = nord.theme.settings_icon
 
 
 NETWORK_TYPES = {

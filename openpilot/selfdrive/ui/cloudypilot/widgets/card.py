@@ -74,7 +74,8 @@ class Card(Widget):
     title_y = rect.y + CARD_PADDING - 6
     footer_y = rect.y + rect.height - CARD_PADDING + 6 - caption_h
 
-    gui_label(rl.Rectangle(x, title_y, w - CHEVRON_SIZE, caption_h), self._title(), CAPTION_FONT_SIZE, self._color, FontWeight.MEDIUM)
+    title_weight = FontWeight.MEDIUM if nord.current_theme().medium_card_titles else FontWeight.NORMAL
+    gui_label(rl.Rectangle(x, title_y, w - CHEVRON_SIZE, caption_h), self._title(), CAPTION_FONT_SIZE, self._color, title_weight)
     rl.draw_texture_ex(self._chevron, rl.Vector2(x + w - CHEVRON_SIZE + 10, title_y), 0.0, 1.0, self._color)
     gui_label(rl.Rectangle(x, footer_y, w, caption_h), self._footer(), CAPTION_FONT_SIZE, nord.TEXT_MUTED)
 

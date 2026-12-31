@@ -3,8 +3,9 @@ import sys
 import threading
 from typing import Any
 
-from flask import Blueprint, Response, abort, jsonify
+from flask import Blueprint, Response, abort, jsonify, render_template
 
+from openpilot.cloudypilot.common.themes import read_theme
 from openpilot.cloudypilot.system.drive_logs.cache import DriveCache, load_tuning
 from openpilot.cloudypilot.system.drive_logs.drives import Segments, approximate_start, find_drives, find_log
 from openpilot.cloudypilot.system.drive_logs.parser import combine
@@ -18,7 +19,7 @@ STEERING_TIMEOUT_S = 120
 # Read ahead when the list is opened, so recent drives show their counts
 RECENT_DRIVES = 5
 
-drive_logs = Blueprint("drive_logs", __name__, url_prefix="/drives", static_folder="static", static_url_path="/static")
+drive_logs = Blueprint("drive_logs", __name__, url_prefix="/drives", static_folder="static", static_url_path="/static", template_folder="static")
 steering_lock = threading.Lock()
 
 
@@ -59,7 +60,7 @@ def get_segments(drive: str) -> Segments:
 
 @drive_logs.route("/")
 def index():
-  return drive_logs.send_static_file("index.html")
+  return render_template("index.html", theme=read_theme())
 
 
 @drive_logs.route("/api/drives")

@@ -2,6 +2,7 @@
 # upstream definition (and its settings_ui_src/ compiler roundtrip) stays untouched.
 
 from openpilot.cloudypilot.common.screen_saver import DURATIONS, duration_label
+from openpilot.cloudypilot.common.themes import THEMES
 from openpilot.system.ui.cloudypilot.lib.clock import TIME_ZONES
 
 # The cloudypilot UI only runs on the larger screen
@@ -69,6 +70,23 @@ CLOCK_SECTION = {
   ],
 }
 
+THEME_SECTION = {
+  "id": "theme",
+  "title": "Theme",
+  "description": "Colors of the UI",
+  "visibility": NOT_MICI,
+  "items": [
+    {
+      "key": "ColorTheme",
+      "widget": "option",
+      "title": "Color Theme",
+      "description": "The colors of the UI, the startup screen, and the Remote UI and Drives web pages. Driving alerts and the onroad border "
+                     + "look the same in every theme.",
+      "options": [{"value": name, "label": theme.label} for name, theme in THEMES.items()],
+    },
+  ],
+}
+
 SIDEBAR_SECTION = {
   "id": "sidebar",
   "title": "Sidebar",
@@ -121,7 +139,8 @@ QUICK_TOGGLES_SECTION = {
 SECTIONS_CP = [
   ("steering", STEER_RATIO_SECTION, "torque"),
   ("display", CLOCK_SECTION, "brightness_timeout"),
-  ("visuals", SIDEBAR_SECTION, "alerts_extras"),
+  ("visuals", THEME_SECTION, "alerts_extras"),
+  ("visuals", SIDEBAR_SECTION, "theme"),
   ("visuals", QUICK_TOGGLES_SECTION, "sidebar"),
 ]
 
@@ -136,7 +155,8 @@ ITEMS_CP = [
     "widget": "option",
     "title": "Screen Saver Animation",
     "description": "Bounce and Drop move the cloudypilot name around the screen. The others fill it. Road Replay follows the bends of your last drive. "
-                   + "Steering Trace draws its steering: yellow is what was asked for and blue is what the car did. Code Rain is clouds raining code.",
+                   + "Steering Trace draws its steering: the thin line is what was asked for and the thick one is "
+                   + "what the car did. Code Rain is clouds raining code.",
     "options": [
       {"value": 0, "label": "Bounce"},
       {"value": 1, "label": "Drop"},

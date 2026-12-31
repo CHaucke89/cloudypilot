@@ -8,7 +8,6 @@ from openpilot.system.ui.lib.application import gui_app, FontWeight, FONT_DIR, F
 
 FONT_SIZE = 60 * FONT_SCALE
 LETTER_SPACING = -1
-ACCENT = nord.ACCENT
 LIGHT_GLYPHS = "pılot"
 
 # Fractions of FONT_SIZE, from Inter's metrics
@@ -48,12 +47,12 @@ def draw_wordmark(rect: rl.Rectangle):
     x -= LETTER_SPACING
     return width
 
-  draw_left(light, "lot", ACCENT)
+  draw_left(light, "lot", nord.theme.wordmark)
   x -= CLOUD_SPACING
-  stem_w = draw_left(light, "ı", ACCENT)
+  stem_w = draw_left(light, "ı", nord.theme.wordmark)
   cloud_x = x + LETTER_SPACING + stem_w / 2 + CLOUD_SHIFT
   cloud_y = top + (BASELINE - X_HEIGHT) * FONT_SIZE - CLOUD_GAP - CLOUD_BOTTOM
-  draw_cloud(rl.Vector2(cloud_x, cloud_y), CLOUD_SCALE, ACCENT)
+  draw_cloud(rl.Vector2(cloud_x, cloud_y), CLOUD_SCALE, nord.theme.wordmark)
   x -= CLOUD_SPACING
-  draw_left(light, "p", ACCENT)
+  draw_left(light, "p", nord.theme.wordmark)
   draw_left(semi_bold, "cloudy", nord.TEXT)

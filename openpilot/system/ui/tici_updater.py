@@ -5,6 +5,7 @@ import threading
 import raylib_nb as rl
 from enum import IntEnum
 
+from openpilot.cloudypilot.common.themes import read_theme
 from openpilot.common.hardware import HARDWARE
 from openpilot.system.ui.cloudypilot.lib import nord
 from openpilot.system.ui.cloudypilot.lib.theme import apply_theme
@@ -24,7 +25,7 @@ TITLE_FONT_SIZE = 80
 BODY_FONT_SIZE = 65
 CARD_COLOR = nord.SURFACE
 PROGRESS_BG_COLOR = nord.CONTROL
-PROGRESS_COLOR = nord.ACCENT
+PROGRESS_COLOR = nord.theme.accent
 
 
 class Screen(IntEnum):
@@ -166,6 +167,7 @@ def main():
   manifest_path = sys.argv[2]
 
   try:
+    nord.set_theme(read_theme())
     apply_theme()
     gui_app.init_window("System Update")
     gui_app.push_widget(Updater(updater_path, manifest_path))
