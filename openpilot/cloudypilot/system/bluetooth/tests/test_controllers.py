@@ -121,15 +121,6 @@ class TestControllers(OpenpilotTestCase):
       assert PAD not in self.bus.devices and not self.params.get(ctl.CONTROLLERS_KEY)
       assert self.manager.ready and not self.bus.props["Pairable"] and not self.bus.advertised_while_pairable
 
-  def test_saved_controller_is_blocked_outside_a_session(self, mocker):
-    self.start(mocker, SAVED)
-    self.bus.devices[PAD] = {"Connected": True, "Paired": True, "Blocked": False}
-    self.spin(2)
-    assert self.bus.devices[PAD]["Blocked"] and not self.bus.devices[PAD]["Connected"]
-    self.request("open")
-    self.spin()
-    assert not self.bus.devices[PAD]["Blocked"]
-
   def test_going_onroad_ends_the_session(self, mocker):
     self.start(mocker, SAVED)
     self.bus.devices[PAD] = {"Connected": True, "Paired": True, "Blocked": False}

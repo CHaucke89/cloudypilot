@@ -13,11 +13,6 @@ class TestSoftReboot(OpenpilotTestCase):
       HardwareComma.soft_reboot(mock.MagicMock())
     run.assert_called_once_with(["sudo", "systemctl", "restart", "comma"])
 
-  def test_comma_soft_reboot_is_not_hardware_reboot(self):
-    with mock.patch("subprocess.check_output") as run:
-      HardwareComma.soft_reboot(mock.MagicMock())
-    assert run.call_args.args[0] != ["sudo", "reboot"]
-
   def test_pc_has_soft_reboot(self):
     # manager.main() calls HARDWARE.soft_reboot() on any platform
     assert callable(getattr(HardwarePc(), "soft_reboot", None))
@@ -48,4 +43,4 @@ class TestSoftReboot(OpenpilotTestCase):
     with mock.patch.object(manager, "manager_init"), mock.patch.object(manager, "manager_thread"), \
          mock.patch.object(manager, "manager_cleanup"), mock.patch.object(manager, "HARDWARE") as hw:
       manager.main()
-    assert not hw.soft_reboot.called
+    assert hw.method_calls == []

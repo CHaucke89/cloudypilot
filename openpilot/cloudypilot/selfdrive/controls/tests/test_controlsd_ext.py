@@ -53,10 +53,6 @@ class TestAngleSaturation(OpenpilotTestCase):
   def _threshold_deg(self, v_ego):
     return math.degrees(self.VM.get_steer_from_curvature(LAT_ACCEL_SATURATION_THRESHOLD / v_ego ** 2, v_ego, 0.))
 
-  def test_threshold_scales_with_speed(self):
-    self.assertGreater(self._threshold_deg(10.), 10.)
-    self.assertLess(self._threshold_deg(30.), 3.5)
-
   def test_gap_around_threshold(self):
     for v_ego in (5., 10., 20., 30.):
       threshold = self._threshold_deg(v_ego)

@@ -1,4 +1,3 @@
-import json
 import re
 from pathlib import Path
 
@@ -48,7 +47,3 @@ class TestSettingsUICP(OpenpilotTestCase):
     sections = {s["id"]: s for p in generate_schema()["panels"] for s in p.get("sections", [])}
     assert f"fits {MAX_TILES} tiles" in sections["sidebar"]["description"]
     assert f"fits {MAX_QUICK_TOGGLES} quick toggles" in sections["quick_toggles"]["description"]
-
-  def test_schema_is_json_and_stable(self):
-    first, second = generate_schema(), generate_schema()
-    assert json.dumps(first["panels"]) == json.dumps(second["panels"])

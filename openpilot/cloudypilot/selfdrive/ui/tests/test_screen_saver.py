@@ -125,11 +125,14 @@ class TestScreenSaver(OpenpilotTestCase):
   def test_code_rain_draws_on_screen(self):
     rect = Mock(x=0, y=0, width=2160, height=1080)
     with patch.object(scenes, "rl") as rl, patch.object(scenes, "_code_font"), patch.object(scenes, "draw_cloud"), \
-         patch.object(scenes.time, "monotonic", side_effect=np.arange(0, 100, 0.05)):
-      rl.get_frame_time.return_value = 0.05
+         patch.object(scenes.time, "monotonic", side_effect=np.arange(0, 100, 0.5)):
+      rl.get_frame_time.return_value = 0.5
       rain = scenes.CodeRain()
-      for _ in range(400):
+      for _ in range(40):
         rain.render(rect)
       assert rl._orig_draw_text_ex.call_count > 1000
-      for x, y in (call.args for call in rl.Vector2.call_args_list):
+      positions = [call.args for call in rl.Vector2.call_args_list]
+      # The clouds stay in the top half, so only rain gets this low
+      assert max(y for _, y in positions) > rect.height * 0.9
+      for x, y in positions:
         assert -scenes.CLOUD_WIDTH * 4 < x < rect.width + scenes.CLOUD_WIDTH * 4 and 0 <= y < rect.height

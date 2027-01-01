@@ -48,8 +48,9 @@ class TestFindCandidates(OpenpilotTestCase):
     self.assertAlmostEqual(reengaged_after, 1.5, delta=0.02)
 
   def test_clip_window_stays_inside_log(self):
-    turn = find_candidates(read_channels(drive(SLOW_TURN)), SETTINGS)[0]
-    self.assertEqual(turn.clip_window()[0], 2.)
+    for phases, start in ((SLOW_TURN, 2.), (SLOW_TURN[1:], 0.)):
+      turn = find_candidates(read_channels(drive(phases)), SETTINGS)[0]
+      self.assertEqual(turn.clip_window()[0], start)
 
 
 class TestSimulatePause(OpenpilotTestCase):
