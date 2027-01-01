@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-cloudypilot is a personal fork of [sunnypilot](https://github.com/sunnypilot/sunnypilot), itself a fork of [openpilot](https://github.com/commaai/openpilot). It adds a dashboard home screen, a customizable sidebar, a Remote UI you can open in a browser, and a drive log viewer. The project is primarily maintained for personal use, but you're welcome to use anything you find here however you see fit.
+cloudypilot is a fork of [sunnypilot](https://github.com/sunnypilot/sunnypilot), itself a fork of [openpilot](https://github.com/commaai/openpilot). It adds a dashboard home screen, a customizable sidebar, a Remote UI you can open in a browser, and an on-device drive log viewer. Feel free to use anything in this repository as you see fit and reach out with any questions you may have!
 
 > **This is a potentially unsafe fork.** cloudypilot is not affiliated with, endorsed by, or supported by sunnypilot, comma.ai, or the openpilot developers.
 
@@ -146,37 +146,6 @@ You can install the Remote UI page to a home screen or desktop for a more app-li
 
 - Make sure the stream server is running and reachable on your local network.
 - Rotate phones to landscape for best usability.
-
-### iPhone / iPad (Safari)
-
-1. Open `http://<device-ip>:8081` in Safari.
-2. Tap the Share button.
-3. Tap **Add to Home Screen**.
-4. Launch from the new home-screen icon.
-
-Notes:
-
-- Installing from the home screen gives the best fullscreen behavior.
-- If the UI appears stale after an update, close and reopen the app.
-
-### Android (Chrome / Samsung Internet / Other Chromium browsers)
-
-1. Open `http://<device-ip>:8081`.
-2. Open the browser menu.
-3. Tap **Install app** / **Add to Home screen** (varies by device/browser).
-4. Launch from the app drawer or home screen.
-
-### Desktop (Chrome / Edge)
-
-1. Open `http://<device-ip>:8081`.
-2. Click the install icon in the address bar, or open the browser menu and choose **Install** / **Apps**.
-3. Launch the installed app window from your OS app launcher.
-
-### macOS (Safari)
-
-1. Open `http://<device-ip>:8081` in Safari.
-2. Use **File** -> **Add to Dock**.
-3. Launch from Dock as a standalone web app.
 
 ### Remote UI troubleshooting
 
