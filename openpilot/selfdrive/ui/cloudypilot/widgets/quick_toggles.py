@@ -4,6 +4,7 @@ from typing import NamedTuple
 from openpilot.selfdrive.ui.cloudypilot.widgets.card import CARD_COLOR, CARD_PRESSED, CARD_RADIUS, draw_raised, fit_label
 from openpilot.selfdrive.ui.ui_state import ui_state
 from openpilot.system.ui.cloudypilot.lib import nord
+from openpilot.system.ui.cloudypilot.lib.lane_line import KNOB_RADIUS, draw_lane_line, slide
 from openpilot.system.ui.lib.application import FontWeight, FONT_SCALE
 from openpilot.system.ui.lib.multilang import tr
 from openpilot.system.ui.widgets import Widget
@@ -13,7 +14,7 @@ TILE_SPACING = 28
 TILE_PADDING = 40
 LABEL_FONT_SIZE = 44
 STATE_FONT_SIZE = 36
-DOT_RADIUS = 13
+SWITCH_SCALE = 0.6
 
 
 def _icbm_available() -> bool:
@@ -67,6 +68,7 @@ class ToggleTile(Widget):
   def __init__(self, toggle: QuickToggle):
     super().__init__()
     self._toggle = toggle
+    self._progress: float | None = None
     self.set_enabled(toggle.available)
     self.set_click_callback(self._on_click)
 
@@ -90,11 +92,15 @@ class ToggleTile(Widget):
 
     x = rect.x + TILE_PADDING
     w = rect.width - 2 * TILE_PADDING
-    dot = rl.Vector2(x + DOT_RADIUS, rect.y + TILE_PADDING + DOT_RADIUS)
+    # The first frame shows the setting as it is, without sliding there
+    self._progress = float(on) if self._progress is None else slide(self._progress, on)
     if on:
-      rl.draw_circle_v(dot, DOT_RADIUS, nord.theme.on_accent)
+      switch_colors = nord.theme.on_accent, nord.theme.on_accent, nord.theme.on_accent
+    elif available:
+      switch_colors = nord.TEXT_MUTED, nord.NORD6, nord.theme.accent
     else:
-      rl.draw_ring(dot, DOT_RADIUS - 4, DOT_RADIUS, 0, 360, 32, nord.TEXT_DISABLED)
+      switch_colors = nord.TEXT_DISABLED, nord.TEXT_DISABLED, nord.TEXT_DISABLED
+    draw_lane_line(x, rect.y + TILE_PADDING + KNOB_RADIUS * SWITCH_SCALE, SWITCH_SCALE, self._progress, *switch_colors, background)
 
     state = tr("Unavailable") if not available else tr("On") if on else tr("Off")
     state_h = STATE_FONT_SIZE * FONT_SCALE
