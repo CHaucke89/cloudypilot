@@ -377,9 +377,14 @@ class TestFiles(OpenpilotTestCase):
     self._summarize()
     listed = self._get("")[1]["drives"]
     self.assertEqual([(d["id"], d["minutes"], d["counts"]["disengagements"]) for d in listed], [(DRIVE, 2, 1)])
+    self.assertEqual((listed[0]["span"], listed[0]["modes"]), ([0, 120], [[1, "full"], [60, "off"]]))
     self.assertEqual(self._get(f"/{DRIVE}")[1]["disengagements"][0]["t"], 60)
     self.assertEqual(self._get("/..")[0], 404)
     self.assertEqual(self._get(f"/{DRIVE}/steering/9")[0], 404)
+
+  def test_drive_missing_its_first_minute(self):
+    shutil.rmtree(self.root / f"{DRIVE}--0")
+    self.assertEqual([(d["minutes"], d["span"], d["modes"]) for d in self._get("")[1]["drives"]], [(1, [60, 120], None)])
 
   def test_tuning_outlives_the_drive(self):
     write_log(self.root / f"{DRIVE}--0" / "qlog.zst", driving(5))

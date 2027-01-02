@@ -26,11 +26,25 @@ export async function api(path) {
   throw Object.assign(new Error(message), { status: response.status });
 }
 
+export function segmented(label, options, onChoose) {
+  return h("div", { class: "segmented", role: "group", "aria-label": label },
+    ...options.map(([key, text]) => h("button", { "data-key": key, onclick: () => onChoose(key) }, text)));
+}
+
+export function press(group, key) {
+  for (const button of group.children) button.setAttribute("aria-pressed", String(button.dataset.key === String(key)));
+}
+
 export const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
 export function clock(t) {
   const seconds = Math.floor(t);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+export function duration(seconds) {
+  const minutes = Math.round(seconds / 60);
+  return minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
 
 export function niceTicks(low, high, count) {
@@ -75,9 +89,9 @@ const SHAPES = {
   error: () => s("circle", { cx: 6, cy: 6, r: 5 }),
 };
 
-function marker(kind, color) {
-  return (attributes = { class: "mark" }) =>
-    s("svg", { width: 12, height: 12, viewBox: "0 0 12 12", fill: `var(--${color})`, "aria-hidden": "true", ...attributes }, SHAPES[kind]());
+export function marker(kind, color) {
+  return (attributes = { class: "mark" }, ...children) =>
+    s("svg", { width: 12, height: 12, viewBox: "0 0 12 12", fill: `var(--${color})`, "aria-hidden": "true", ...attributes }, SHAPES[kind](), ...children);
 }
 
 export function describe(drive) {
