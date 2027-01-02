@@ -416,4 +416,5 @@ class LineSeparatorSP(LineSeparator):
 
 
 if gui_app.cloudypilot_ui():
+  from openpilot.system.ui.cloudypilot.widgets.toggle_item import ToggleActionCP as ToggleActionSP  # ty: ignore[invalid-assignment]
   from openpilot.system.ui.cloudypilot.widgets.toggle_item import toggle_item_cp as toggle_item_sp  # noqa: F401 # ty: ignore[invalid-assignment]
