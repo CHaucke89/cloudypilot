@@ -1,9 +1,10 @@
 import subprocess
 import sys
 import threading
+from pathlib import Path
 from typing import Any
 
-from flask import Blueprint, Response, abort, jsonify, render_template
+from flask import Blueprint, Response, abort, jsonify, render_template, send_from_directory
 
 from openpilot.cloudypilot.common.themes import read_theme
 from openpilot.cloudypilot.system.drive_logs.cache import DriveCache, load_tuning
@@ -13,11 +14,14 @@ from openpilot.cloudypilot.system.drive_logs.tuning import compare
 from openpilot.cloudypilot.system.drive_logs.worker import is_parked
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
+from openpilot.system.loggerd.config import SEGMENT_LENGTH
 
 WORKER = [sys.executable, "-m", "openpilot.cloudypilot.system.drive_logs.worker"]
 STEERING_TIMEOUT_S = 120
 # Read ahead when the list is opened, so recent drives show their counts
 RECENT_DRIVES = 5
+FONT_DIR = Path(BASEDIR) / "openpilot/selfdrive/assets/fonts"
+FONT_MAX_AGE_S = 7 * 24 * 3600
 
 drive_logs = Blueprint("drive_logs", __name__, url_prefix="/drives", static_folder="static", static_url_path="/static", template_folder="static")
 steering_lock = threading.Lock()
@@ -63,6 +67,11 @@ def index():
   return render_template("index.html", theme=read_theme())
 
 
+@drive_logs.route("/fonts/<name>")
+def font(name: str):
+  return send_from_directory(FONT_DIR, name, max_age=FONT_MAX_AGE_S)
+
+
 @drive_logs.route("/api/drives")
 def list_drives():
   drives: list[dict[str, Any]] = []
@@ -71,10 +80,13 @@ def list_drives():
       cache, start = DriveCache(drive, segments), approximate_start(segments)
     except OSError:
       continue  # deleted while listing
-    item = {"id": drive, "start": start, "minutes": len(segments), "counts": None}
+    # Not the same as the length, since a drive can be missing segments
+    span = [min(segments) * SEGMENT_LENGTH, (max(segments) + 1) * SEGMENT_LENGTH]
+    item = {"id": drive, "start": start, "minutes": len(segments), "span": span, "modes": None, "counts": None}
     if not cache.missing:
       combined = combine(cache.summaries())
       item["start"] = combined["epoch"] or start
+      item["modes"] = combined["modes"]
       item["counts"] = {kind: len(combined[kind]) for kind in ("disengagements", "alerts", "errors")}
     drives.append(item)
   drives.sort(key=lambda d: d["start"], reverse=True)

@@ -1,6 +1,7 @@
-import { api, clock, h, niceTicks, s } from "./util.js";
+import { api, clock, h, niceTicks, press, s, segmented } from "./util.js";
 
 const WINDOWS = [10, 20, 60];
+const WIDE_PX = 700;
 const PLOT_LEFT = 44;
 const PLOT_RIGHT = 8;
 const MPH = 2.23694;
@@ -9,11 +10,13 @@ const KPH = 3.6;
 const DATA_VERSION = 2;
 const NO_DATA = "No steering data was logged here.";
 
-function panels(data, metric) {
+function panels(data, metric, isWide) {
+  const main = isWide ? 250 : 200;
+  const small = isWide ? 150 : 110;
   const speedUnit = metric ? "km/h" : "mph";
   return [
     ...(data.angleControl ? [{
-      title: "Steering angle", unit: "°", digits: 1, minRange: 4, height: 220,
+      title: "Steering angle", unit: "°", digits: 1, minRange: 4, height: main, isMain: true,
       series: [
         { name: "Requested", key: "requested", color: "requested" },
         { name: "Sent to car", key: "sent", color: "sent" },
@@ -21,16 +24,16 @@ function panels(data, metric) {
       ],
     }] : []),
     {
-      title: "Lateral acceleration", unit: " m/s²", digits: 2, minRange: 1, height: data.angleControl ? 150 : 220,
+      title: "Lateral acceleration", unit: " m/s²", digits: 2, minRange: 1, height: main, isMain: true,
       series: [
         { name: "Requested", key: "latAccelRequested", color: "requested" },
         { name: "Measured", key: "latAccel", color: "actual" },
       ],
     },
-    { title: "Driver torque", unit: "", digits: 0, minRange: 4, height: 90, series: [{ key: "driverTorque", color: "single" }] },
+    { title: "Driver torque", unit: "", digits: 0, minRange: 4, height: small, series: [{ key: "driverTorque", color: "single" }] },
     ...(data.angleControl && data.output.some(Boolean)
-      ? [{ title: "Assist torque gain", unit: "", digits: 2, range: [0, 1], height: 90, series: [{ key: "output", color: "single" }] }] : []),
-    { title: "Speed", unit: ` ${speedUnit}`, digits: 0, minRange: 10, floor: 0, scale: metric ? KPH : MPH, height: 90, series: [{ key: "speed", color: "single" }] },
+      ? [{ title: "Assist torque gain", unit: "", digits: 2, range: [0, 1], height: small, series: [{ key: "output", color: "single" }] }] : []),
+    { title: "Speed", unit: ` ${speedUnit}`, digits: 0, minRange: 10, floor: 0, scale: metric ? KPH : MPH, height: small, series: [{ key: "speed", color: "single" }] },
   ];
 }
 
@@ -46,30 +49,31 @@ function firstAtOrAfter(values, target) {
 }
 
 export class SteeringView {
-  constructor(driveId, { step }) {
+  constructor(driveId, { step, onRange }) {
     this.driveId = driveId;
+    this.onRange = onRange;
     this.segments = new Map();
     this.span = 20;
     this.center = 0;
     this.cursor = null;
     this.request = 0;
 
-    this.title = h("h2");
+    this.title = h("h2", { class: "clamp" });
     this.detail = h("p", { class: "muted message" });
-    this.traceback = h("details", { hidden: true }, h("summary", {}, "Traceback"), h("pre"));
-    this.status = h("p", { class: "muted", role: "status" });
+    this.full = h("details", { hidden: true }, h("summary", {}, "Full error"), h("pre"));
+    this.miss = h("p", { class: "miss", role: "status" });
+    this.status = h("p", { class: "muted" });
     this.plots = h("div", { class: "plots", tabindex: 0, role: "group", "aria-label": "Steering charts. Use the left and right arrow keys to read values." });
-    this.spanButtons = WINDOWS.map((span) => h("button", { onclick: () => this.setSpan(span) }, `${span} s`));
-    this.element = h("section", { class: "card", hidden: true },
-      this.title, this.detail, this.traceback,
-      h("div", { class: "controls" },
-        h("button", { onclick: () => step(-1) }, "Previous event"),
-        h("button", { onclick: () => step(1) }, "Next event")),
-      h("div", { class: "controls" },
-        h("button", { "aria-label": "Earlier", onclick: () => this.pan(-0.5) }, "‹"),
-        ...this.spanButtons,
-        h("button", { "aria-label": "Later", onclick: () => this.pan(0.5) }, "›")),
-      this.status, this.plots);
+    this.spans = segmented("Time shown", WINDOWS.map((span) => [span, `${span} s`]), (span) => this.setSpan(span));
+    this.element = h("section", { class: "plate steering", hidden: true },
+      h("div", { class: "toolbar" },
+        h("div", { class: "what" }, this.title, this.detail),
+        h("div", { class: "controls" },
+          h("div", { class: "pair" }, h("button", { onclick: () => step(-1) }, "Previous"), h("button", { onclick: () => step(1) }, "Next")),
+          h("div", { class: "pair" },
+            h("button", { "aria-label": "Earlier", onclick: () => this.pan(-0.5) }, "‹"), this.spans,
+            h("button", { "aria-label": "Later", onclick: () => this.pan(0.5) }, "›")))),
+      this.full, this.miss, this.plots, this.status);
 
     this.plots.addEventListener("pointermove", (e) => this.pointAt(e));
     this.plots.addEventListener("pointerdown", (e) => this.pointAt(e));
@@ -85,11 +89,11 @@ export class SteeringView {
     this.center = t;
     this.eventTime = event ? t : null;
     this.cursor = t;
-    this.title.textContent = event ? `${event.title}, ${clock(t)}` : `Steering at ${clock(t)}`;
-    this.detail.textContent = event?.detail ?? "";
-    this.traceback.hidden = !event?.traceback;
-    this.traceback.open = false;
-    this.traceback.lastChild.textContent = event?.traceback ?? "";
+    this.title.textContent = event?.title ?? `Steering at ${clock(t)}`;
+    this.detail.textContent = event ? [`At ${clock(t)}`, event.detail].filter(Boolean).join(", ") : "";
+    this.full.hidden = event?.kind !== "error";
+    this.full.open = false;
+    this.full.lastChild.textContent = [event?.title, event?.traceback].filter(Boolean).join("\n\n");
     this.element.hidden = false;
     this.load();
   }
@@ -111,20 +115,21 @@ export class SteeringView {
 
   async load() {
     const request = ++this.request;
-    for (const [i, span] of WINDOWS.entries()) this.spanButtons[i].setAttribute("aria-pressed", String(span === this.span));
+    this.onRange(this.center, this.span);
+    press(this.spans, this.span);
     const [from, to] = this.range;
     const wanted = this.drive.segments.map((segment) => segment.n).filter((n) => n * 60 < to + 1 && (n + 1) * 60 > from - 1);
     const missing = wanted.filter((n) => !this.segments.has(n));
 
     if (missing.length) {
-      this.status.textContent = "Reading the full log for this minute…";
+      this.miss.textContent = "Reading the full log for this minute…";
       this.plots.classList.add("loading");
     }
     try {
       for (const n of missing) this.segments.set(n, await api(`api/drives/${this.driveId}/steering/${n}?v=${DATA_VERSION}`));
     } catch (error) {
       if (request === this.request) {
-        this.status.textContent = error.message;
+        this.miss.textContent = error.message;
         this.plots.classList.remove("loading");
         this.data = null;
         this.render();
@@ -139,7 +144,7 @@ export class SteeringView {
       angleControl: parts.some((part) => part.angleControl),
       ...Object.fromEntries(Object.keys(parts[0]).filter((key) => key !== "angleControl").map((key) => [key, parts.flatMap((part) => part[key])])),
     } : null;
-    if (!this.data) this.status.textContent = NO_DATA;
+    if (!this.data) this.miss.textContent = NO_DATA;
     this.lowRate = wanted.some((n) => !this.drive.segments.find((segment) => segment.n === n).rlog);
     this.render();
   }
@@ -149,21 +154,35 @@ export class SteeringView {
     if (!width) return;
     if (!this.data) {
       this.plots.replaceChildren();
+      this.status.textContent = "";
       return;
     }
     const [from, to] = this.range;
     const { t } = this.data;
     const first = Math.max(0, firstAtOrAfter(t, from) - 1);
     const last = Math.min(t.length, firstAtOrAfter(t, to) + 1);
-    this.width = width;
-    this.panels = panels(this.data, this.drive.metric);
-    this.status.textContent = this.summary(first, last);
-    this.plots.replaceChildren(...this.panels.map((panel, i) => this.renderPanel(panel, first, last, i === this.panels.length - 1)));
+    this.panels = panels(this.data, this.drive.metric, width >= WIDE_PX);
+    this.summarize(first, last);
+    for (const panel of this.panels) {
+      panel.values = panel.series.map(() => h("b"));
+      panel.svg = s("svg", { height: panel.height, "aria-hidden": "true" });
+      panel.element = h("div", { class: `plot${panel.isMain ? " main" : ""}` },
+        h("div", { class: "legend" }, h("h3", {}, panel.title), ...panel.series.map(({ name, color }, i) =>
+          h("span", {}, name && h("span", { class: "key", style: `border-color: var(--${color})` }), name && `${name} `, panel.values[i]))),
+        panel.svg);
+    }
+    this.plots.replaceChildren(...this.panels.map((panel) => panel.element));
+    for (const panel of this.panels) this.draw(panel, first, last);
     this.moveCursor(this.cursor);
   }
 
-  summary(first, last) {
-    if (last - first < 2) return NO_DATA;
+  summarize(first, last) {
+    this.miss.replaceChildren();
+    this.status.replaceChildren();
+    if (last - first < 2) {
+      this.miss.textContent = NO_DATA;
+      return;
+    }
     const { unit, digits, series } = this.panels[0];
     const requested = this.data[series[0].key];
     const actual = this.data[series.at(-1).key];
@@ -173,27 +192,27 @@ export class SteeringView {
       if (requested[i] !== null && actual[i] !== null && !pressed[i]) misses.push(Math.abs(requested[i] - actual[i]));
     }
     const format = (value) => value.toFixed(digits + 1) + unit;
-    const notes = [];
     if (misses.length) {
       const mean = misses.reduce((sum, miss) => sum + miss, 0) / misses.length;
       const most = misses.reduce((a, b) => Math.max(a, b), 0);
-      notes.push(`Hands off, ${this.panels[0].title.toLowerCase()} was ${format(mean)} from requested on average and ${format(most)} at most.`);
+      this.miss.append(`Hands off, ${this.panels[0].title.toLowerCase()} was `, h("b", {}, format(mean)), " from requested on average and ", h("b", {}, format(most)), " at most.");
     }
-    if (this.data.pressed.slice(first, last).some(Boolean)) notes.push("Shaded: driver turning the wheel.");
-    if (this.lowRate) notes.push("Only the reduced log is left for part of this, about 10 samples a second.");
-    return notes.join(" ");
+    if (pressed.slice(first, last).some(Boolean)) this.status.append(h("span", { class: "key band shade" }), "Driver turning the wheel. ");
+    if (this.lowRate) this.status.append("Only the reduced log is left for part of this, about 10 samples a second.");
   }
 
-  x(t) {
+  x(t, width) {
     const [from, to] = this.range;
-    return PLOT_LEFT + (t - from) / (to - from) * (this.width - PLOT_LEFT - PLOT_RIGHT);
+    return PLOT_LEFT + (t - from) / (to - from) * (width - PLOT_LEFT - PLOT_RIGHT);
   }
 
-  renderPanel(panel, first, last, isLast) {
+  draw(panel, first, last) {
     const { t, pressed } = this.data;
+    const width = panel.width = panel.svg.clientWidth;
+    const xAt = (time) => this.x(time, width);
     const scale = panel.scale ?? 1;
     const top = 8;
-    const bottom = panel.height - (isLast ? 22 : 6);
+    const bottom = panel.height - 22;
 
     let [low, high] = panel.range ?? [Infinity, -Infinity];
     if (!panel.range) {
@@ -212,8 +231,8 @@ export class SteeringView {
     }
     const y = (value) => bottom - (value - low) / (high - low) * (bottom - top);
 
-    const { ticks, digits } = niceTicks(low, high, panel.height >= 150 ? 5 : 3);
-    const right = this.width - PLOT_RIGHT;
+    const { ticks, digits } = niceTicks(low, high, panel.isMain ? 5 : 3);
+    const right = width - PLOT_RIGHT;
     const grid = ticks.flatMap((tick) => [
       s("line", { x1: PLOT_LEFT, x2: right, y1: y(tick), y2: y(tick), stroke: Math.abs(tick) < 1e-9 ? "var(--axis)" : "var(--grid)" }),
       s("text", { x: PLOT_LEFT - 6, y: y(tick) + 4, "text-anchor": "end" }, tick.toFixed(digits)),
@@ -224,7 +243,7 @@ export class SteeringView {
       if (!pressed[i]) continue;
       const start = i;
       while (i + 1 < last && pressed[i + 1]) i++;
-      shades.push(s("rect", { x: this.x(t[start]), y: top, width: Math.max(1, this.x(t[i]) - this.x(t[start])), height: bottom - top, fill: "var(--muted)", opacity: 0.18 }));
+      shades.push(s("rect", { x: xAt(t[start]), y: top, width: Math.max(1, xAt(t[i]) - xAt(t[start])), height: bottom - top, fill: "var(--shade)" }));
     }
 
     const lines = panel.series.map(({ key, color }) => {
@@ -234,34 +253,27 @@ export class SteeringView {
       for (let i = first; i < last; i++) {
         if (values[i] === null || (i > first && t[i] - t[i - 1] > 0.5)) pen = "M";
         if (values[i] === null) continue;
-        path += `${pen}${this.x(t[i]).toFixed(1)} ${y(values[i] * scale).toFixed(1)}`;
+        path += `${pen}${xAt(t[i]).toFixed(1)} ${y(values[i] * scale).toFixed(1)}`;
         pen = "L";
       }
       return s("path", { d: path, fill: "none", stroke: `var(--${color})`, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" });
     });
 
+    const [from, to] = this.range;
+    const step = this.span / (width < 400 ? 2 : 5);
     const times = [];
-    if (isLast) {
-      const [from, to] = this.range;
-      const step = this.span / 5;
-      for (let tick = Math.max(0, Math.ceil(from / step)) * step; tick <= to; tick += step) {
-        const x = this.x(tick);
-        times.push(s("text", { x: Math.max(PLOT_LEFT + 10, Math.min(right - 14, x)), y: panel.height - 4, "text-anchor": "middle" }, clock(tick)));
-      }
+    for (let tick = Math.max(0, Math.ceil(from / step)) * step; tick <= to; tick += step) {
+      times.push(s("text", { x: Math.max(PLOT_LEFT + 10, Math.min(right - 14, xAt(tick))), y: panel.height - 4, "text-anchor": "middle" }, clock(tick)));
     }
 
     const clip = `clip-${panel.series[0].key}`;
     const event = this.eventTime !== null && Math.abs(this.eventTime - this.center) <= this.span / 2
-      ? [s("line", { x1: this.x(this.eventTime), x2: this.x(this.eventTime), y1: top, y2: bottom, stroke: "var(--muted)", "stroke-width": 1.5, "stroke-dasharray": "6 4" })] : [];
+      ? [s("line", { x1: xAt(this.eventTime), x2: xAt(this.eventTime), y1: top, y2: bottom, stroke: "var(--muted)", "stroke-width": 1.5, "stroke-dasharray": "6 4" })] : [];
     panel.cursor = s("line", { y1: top, y2: bottom, stroke: "var(--text)" });
-    panel.values = panel.series.map(() => h("b"));
-
-    return h("div", {},
-      h("div", { class: "legend" }, h("span", {}, panel.title), ...panel.series.map(({ name, color }, i) =>
-        h("span", {}, name && h("span", { class: "key", style: `border-color: var(--${color})` }), panel.values[i], name && ` ${name}`))),
-      s("svg", { height: panel.height, viewBox: `0 0 ${this.width} ${panel.height}`, "aria-hidden": "true" },
-        s("clipPath", { id: clip }, s("rect", { x: PLOT_LEFT, y: 0, width: right - PLOT_LEFT, height: panel.height })),
-        ...grid, s("g", { "clip-path": `url(#${clip})` }, ...shades, ...event, ...lines, panel.cursor), ...times));
+    panel.svg.setAttribute("viewBox", `0 0 ${width} ${panel.height}`);
+    panel.svg.replaceChildren(
+      s("clipPath", { id: clip }, s("rect", { x: PLOT_LEFT, y: 0, width: right - PLOT_LEFT, height: panel.height })),
+      ...grid, s("g", { "clip-path": `url(#${clip})` }, ...shades, ...event, ...lines, panel.cursor), ...times);
   }
 
   moveCursor(time) {
@@ -273,8 +285,8 @@ export class SteeringView {
     if (i > 0 && target - t[i - 1] < t[i] - target) i--;
     this.cursor = t[i];
     for (const panel of this.panels) {
-      panel.cursor.setAttribute("x1", this.x(t[i]));
-      panel.cursor.setAttribute("x2", this.x(t[i]));
+      panel.cursor.setAttribute("x1", this.x(t[i], panel.width));
+      panel.cursor.setAttribute("x2", this.x(t[i], panel.width));
       panel.series.forEach(({ key }, n) => {
         const value = this.data[key][i];
         panel.values[n].textContent = value === null ? "off" : (value * (panel.scale ?? 1)).toFixed(panel.digits) + panel.unit;
@@ -283,10 +295,11 @@ export class SteeringView {
   }
 
   pointAt(e) {
-    if (!this.data) return;
-    const x = e.clientX - this.plots.getBoundingClientRect().left;
+    const panel = this.data && this.panels?.find(({ element }) => element.contains(e.target));
+    if (!panel) return;
+    const x = e.clientX - panel.svg.getBoundingClientRect().left;
     const [from, to] = this.range;
-    this.moveCursor(from + (x - PLOT_LEFT) / (this.width - PLOT_LEFT - PLOT_RIGHT) * (to - from));
+    this.moveCursor(from + (x - PLOT_LEFT) / (panel.width - PLOT_LEFT - PLOT_RIGHT) * (to - from));
   }
 
   handleKey(e) {

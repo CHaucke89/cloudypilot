@@ -3,24 +3,45 @@ import { clock, h, plural, s } from "./util.js";
 const LANES = [["disengagement", "Disengaged"], ["alert", "Alerts"], ["error", "Errors"]];
 const MODES = [["full", "Steering and cruise", "engaged"], ["steering", "Steering only", "steering-only"], ["cruise", "Cruise only", "cruise-only"]];
 const LABEL_WIDTH = 84;
-const BAND = { y: 4, height: 16 };
-const LANE_TOP = 40;
-const LANE_HEIGHT = 26;
+const BAND = { y: 4, height: 22 };
+const LANE_TOP = 36;
+const LANE_HEIGHT = 22;
 const HEIGHT = LANE_TOP + LANES.length * LANE_HEIGHT + 14;
 const HIT_PX = 16;
 const TICK_SPACING_PX = 60;
+const MIN_WINDOW_PX = 10;
 
 function minuteStep(minutes, maxTicks) {
   return [1, 2, 5, 10, 15, 30, 60, 120].find((step) => minutes / step <= maxTicks) ?? 240;
 }
 
+function modeSpans(modes, end) {
+  return modes.map(([t, mode], i) => ({ mode, from: t, to: modes[i + 1]?.[0] ?? end }));
+}
+
+export function modeBands(modes, end, x, { y, height }) {
+  return modeSpans(modes, end).flatMap(({ mode, from, to }) => {
+    const color = MODES.find(([name]) => name === mode)?.[2];
+    return color ? [s("rect", { x: x(from), y, width: Math.max(1, x(to) - x(from)), height, fill: `var(--${color})` })] : [];
+  });
+}
+
+export function steeringSeconds(modes, end) {
+  return modeSpans(modes, end).filter(({ mode }) => mode === "full" || mode === "steering").reduce((sum, { from, to }) => sum + to - from, 0);
+}
+
+export function modeLegend(modes) {
+  return MODES.filter(([mode]) => modes.some(([, m]) => m === mode)).map(([, label, color]) =>
+    h("span", {}, h("span", { class: "key band", style: `background: var(--${color})` }), label));
+}
+
 export class Timeline {
   constructor({ onEvent, onTime }) {
     this.events = [];
-    this.selectedTime = null;
+    this.selected = null;
     this.svg = s("svg", { class: "timeline", height: HEIGHT, role: "img" });
     this.legend = h("div", { class: "legend" });
-    this.element = h("section", { class: "card", hidden: true }, h("h2", {}, "Timeline"), this.legend, this.svg);
+    this.element = h("section", { class: "plate", hidden: true }, this.svg, this.legend);
     this.svg.addEventListener("click", (click) => this.handleClick(click, onEvent, onTime));
     new ResizeObserver(() => this.render()).observe(this.element);
   }
@@ -32,14 +53,12 @@ export class Timeline {
     this.start = Math.min(...segments) * 60;
     this.end = (Math.max(...segments) + 1) * 60;
     this.element.hidden = false;
-    const used = MODES.filter(([mode]) => drive.modes.some(([, m]) => m === mode));
-    this.legend.replaceChildren(...used.map(([, label, color]) =>
-      h("span", {}, h("span", { class: "key band", style: `background: var(--${color})` }), label)));
+    this.legend.replaceChildren(...modeLegend(drive.modes));
     this.render();
   }
 
-  select(t) {
-    this.selectedTime = t;
+  select(t, span) {
+    this.selected = { t, span };
     this.render();
   }
 
@@ -71,14 +90,7 @@ export class Timeline {
     this.svg.setAttribute("aria-label",
       `${plural(counts[0], "disengagement")}, ${plural(counts[1], "alert")} and ${plural(counts[2], "error")}. The same events are listed below.`);
 
-    const { modes } = this.drive;
-    const bands = modes.flatMap(([t, mode], i) => {
-      const color = MODES.find(([name]) => name === mode)?.[2];
-      if (!color) return [];
-      const from = this.x(t);
-      const to = this.x(modes[i + 1]?.[0] ?? this.end);
-      return [s("rect", { x: from, y: BAND.y, width: Math.max(1, to - from), height: BAND.height, fill: `var(--${color})` })];
-    });
+    const bands = modeBands(this.drive.modes, this.end, (t) => this.x(t), BAND);
 
     const laneBottom = LANE_TOP + LANES.length * LANE_HEIGHT;
     const minutes = (this.end - this.start) / 60;
@@ -94,16 +106,24 @@ export class Timeline {
     const lanes = LANES.flatMap(([kind, label], i) => {
       const y = LANE_TOP + (i + 0.5) * LANE_HEIGHT;
       const marks = this.events.filter((event) => event.kind === kind)
-        .map((event) => event.mark({ x: this.x(event.t) - 6, y: y - 6, stroke: "var(--surface)", "paint-order": "stroke", "stroke-width": 2, overflow: "visible" }));
+        .map((event) => event.mark(
+          { x: this.x(event.t) - 6, y: y - 6, stroke: "var(--surface)", "paint-order": "stroke", "stroke-width": 2, overflow: "visible" },
+          s("title", {}, `${clock(event.t)} ${event.title}`)));
       return [s("text", { x: 0, y: y + 4 }, label), ...marks];
     });
 
-    const cursor = this.selectedTime === null ? []
-      : [s("line", { x1: this.x(this.selectedTime), x2: this.x(this.selectedTime), y1: 0, y2: laneBottom, stroke: "var(--text)", "stroke-width": 1.5 })];
+    const window = this.selected ? this.window(this.selected, laneBottom) : [];
 
     this.svg.replaceChildren(
       s("text", { x: 0, y: BAND.y + 12 }, "Engaged"),
       s("rect", { x: LABEL_WIDTH, y: BAND.y, width: this.width - LABEL_WIDTH - 8, height: BAND.height, fill: "var(--grid)" }),
-      ...bands, ...ticks, ...lanes, ...cursor);
+      ...window, ...bands, ...ticks, ...lanes);
+  }
+
+  window({ t, span }, bottom) {
+    const from = this.x(Math.max(this.start, t - span / 2));
+    const to = this.x(Math.min(this.end, t + span / 2));
+    const width = Math.max(MIN_WINDOW_PX, to - from);
+    return [s("rect", { class: "window", x: (from + to - width) / 2, y: 1, width, height: bottom - 1, rx: 4 })];
   }
 }
