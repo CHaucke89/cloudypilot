@@ -37,9 +37,9 @@ export function press(group, key) {
 
 export const plural = (count, noun) => `${count} ${noun}${count === 1 ? "" : "s"}`;
 
-export function clock(t) {
-  const seconds = Math.floor(t);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+export function clock(t, digits = 0) {
+  const seconds = digits ? Number(t.toFixed(digits)) : Math.floor(t);
+  return `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(digits).padStart(digits ? digits + 3 : 2, "0")}`;
 }
 
 export function duration(seconds) {
