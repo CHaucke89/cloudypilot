@@ -233,6 +233,7 @@ export class TuningView {
 
     this.cars = h("div", { class: "controls" });
     this.versus = h("section", { class: "versus" });
+    this.versus.addEventListener("focusout", (e) => this.isVersusStale && !this.versus.contains(e.relatedTarget) && this.renderVersus());
     this.pairs = h("section", { class: "plate" });
     this.filters = h("div", { class: "controls" });
     this.trends = h("div", { class: "panels three" });
@@ -257,7 +258,8 @@ export class TuningView {
     });
     press(choice, this.car);
     this.cars.replaceChildren(choice);
-    if (cars.length) this.render();
+    // Replacing an open version picker would close it
+    if (cars.length) this.render(this.versus.contains(document.activeElement));
   }
 
   addFilters(metric) {
@@ -271,7 +273,7 @@ export class TuningView {
     this.render();
   }
 
-  render() {
+  render(keepVersus = false) {
     const firstDrive = (version) => Math.min(...version.drives.map(({ start }) => start));
     this.versions = this.data.versions.filter((version) => version.car === this.car)
       .sort((a, b) => firstDrive(a) - firstDrive(b))
@@ -292,7 +294,8 @@ export class TuningView {
       ?? this.versions.find((version) => version !== this.now);
     for (const element of [this.versus, this.pairs, this.history]) element.hidden = !this.versions.length;
     if (this.versions.length) {
-      this.renderVersus();
+      this.isVersusStale = keepVersus;
+      if (!keepVersus) this.renderVersus();
       this.renderTable();
     }
     this.renderCharts();
@@ -317,6 +320,7 @@ export class TuningView {
   }
 
   renderVersus() {
+    this.isVersusStale = false;
     const focused = this.versus.contains(document.activeElement) && document.activeElement.name;
     const side = (version, other, role) => {
       const url = commitUrl(version);
