@@ -1,6 +1,6 @@
 import { api, clock, h, niceTicks, press, s, segmented } from "./util.js";
 
-const WINDOWS = [10, 20, 60];
+const WINDOWS = [1, 5, 10, 20, 60];
 const WIDE_PX = 700;
 const PLOT_LEFT = 44;
 const PLOT_RIGHT = 8;
@@ -263,7 +263,7 @@ export class SteeringView {
     const step = this.span / (width < 400 ? 2 : 5);
     const times = [];
     for (let tick = Math.max(0, Math.ceil(from / step)) * step; tick <= to; tick += step) {
-      times.push(s("text", { x: Math.max(PLOT_LEFT + 10, Math.min(right - 14, xAt(tick))), y: panel.height - 4, "text-anchor": "middle" }, clock(tick)));
+      times.push(s("text", { x: Math.max(PLOT_LEFT + 10, Math.min(right - 14, xAt(tick))), y: panel.height - 4, "text-anchor": "middle" }, clock(tick, step % 1 ? 1 : 0)));
     }
 
     const clip = `clip-${panel.series[0].key}`;
@@ -304,8 +304,10 @@ export class SteeringView {
 
   handleKey(e) {
     const direction = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-    if (!direction) return;
+    if (!direction || !this.data) return;
     e.preventDefault();
-    this.moveCursor(this.cursor + direction * this.span / 100);
+    const { t } = this.data;
+    const next = t[firstAtOrAfter(t, this.cursor) + direction] ?? this.cursor;
+    this.moveCursor(this.cursor + direction * Math.max(this.span / 100, Math.abs(next - this.cursor)));
   }
 }
